@@ -1,0 +1,35 @@
+package ops
+
+import (
+	"cyberchefgo/internal/catalog"
+	"cyberchefgo/internal/engine"
+)
+
+// flowControlNames are official operations that change recipe execution. They
+// are registered as explicit errors rather than being silently skipped.
+var flowControlNames = map[string]bool{
+	"Magic": true, "Fork": true, "Subsection": true, "Merge": true,
+	"Register": true, "Label": true, "Jump": true,
+	"Conditional Jump": true, "Return": true,
+}
+
+// NewRegistry builds the full catalogue: implemented operations plus explicit
+// unsupported stubs for every other official operation.
+func NewRegistry() *engine.Registry {
+	reg := engine.NewRegistry()
+	registerEncoding(reg)
+	registerCrypto(reg)
+	registerCompression(reg)
+	registerText(reg)
+
+	for _, official := range catalog.List() {
+		id := catalog.ID(official.Name)
+		if _, exists := reg.Get(id); exists {
+			continue
+		}
+		reg.AddUnsupported(id, official.Name, official.Category, flowControlNames[official.Name])
+	}
+	// Comment is a no-op in CyberChef, but unimplemented here; make it explicit.
+	reg.AddUnsupported("Comment", "Comment", "Flow control", false)
+	return reg
+}

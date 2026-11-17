@@ -1,0 +1,14 @@
+{
+  "name": "cyberchefgo-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plain HTML/CSS/TypeScript frontend for CyberChefGO (no runtime dependencies).",
+  "scripts": {
+    "build": "tsc && node -e \"const fs=require('node:fs');fs.mkdirSync('../webassets/dist',{recursive:true});for(const f of ['index.html','style.css'])fs.copyFileSync(f,'../webassets/dist/'+f)\"",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
