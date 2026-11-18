@@ -78,6 +78,7 @@ func cipherMachinesPairs(s string, full bool) ([26]int, error) {
 	return m, nil
 }
 func registerCipherMachines(reg *engine.Registry) {
+	registerCipherMachinesSigaba(reg)
 	registerCipherMachinesTypex(reg)
 	registerCipherMachinesLorenz(reg)
 	registerCipherMachinesBombe(reg)
