@@ -781,10 +781,3 @@ func dataformat_bSwapEndianness(ctx context.Context, args []any, in *engine.Stre
 		return b.Bytes(), nil
 	})
 }
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
