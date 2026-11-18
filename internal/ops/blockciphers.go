@@ -71,6 +71,9 @@ func blockciphersOutput(b []byte, format string) ([]byte, error) {
 func registerBlockCiphers(reg *engine.Registry) {
 	for _, dec := range []bool{false, true} {
 		blockciphersRegisterBlowfish(reg, dec)
+		blockciphersRegisterRC2(reg, dec)
+		blockciphersRegisterSM4(reg, dec)
+		blockciphersRegisterLS(reg, dec)
 		blockciphersRegisterWrap(reg, dec)
 	}
 }
