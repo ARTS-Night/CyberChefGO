@@ -13,10 +13,13 @@ import (
 )
 
 func registerCodeTidy(reg *engine.Registry) {
+	registerCodeTidyExtra(reg)
+	registerCodeTidyBSON(reg)
+	registerCodeTidyFormat(reg)
 	for _, item := range []struct{ name, sep string }{{"To Camel case", ""}, {"To Kebab case", "-"}, {"To Snake case", "_"}} {
 		item := item
 		register(reg, engine.Operation{ID: strings.ReplaceAll(item.name, " ", "_"), Name: item.name, Category: "Code tidy", Description: "Convert words to the selected identifier case.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{{Name: "Attempt to be context aware", Type: "boolean", Value: false}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
-			return transform(ctx, in, func(b []byte) ([]byte, error) {
+			return codetidyWhole(ctx, in, func(b []byte) ([]byte, error) {
 				s := string(b)
 				if engine.ArgBool(args, 0, false) {
 					s = codetidySmart(s, item.sep)
@@ -28,7 +31,7 @@ func registerCodeTidy(reg *engine.Registry) {
 		}})
 	}
 	register(reg, engine.Operation{ID: "PHP_Serialize", Name: "PHP Serialize", Category: "Code tidy", Description: "Serialize JSON as PHP values.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
-		return transform(ctx, in, func(b []byte) ([]byte, error) {
+		return codetidyWhole(ctx, in, func(b []byte) ([]byte, error) {
 			var v any
 			if err := json.Unmarshal(b, &v); err != nil {
 				return nil, err
@@ -41,7 +44,7 @@ func registerCodeTidy(reg *engine.Registry) {
 		}), nil
 	}})
 	register(reg, engine.Operation{ID: "PHP_Deserialize", Name: "PHP Deserialize", Category: "Code tidy", Description: "Deserialize PHP values into JSON.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{{Name: "Output valid JSON", Type: "boolean", Value: true}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
-		return transform(ctx, in, func(b []byte) ([]byte, error) {
+		return codetidyWhole(ctx, in, func(b []byte) ([]byte, error) {
 			p := codetidyPHPParser{s: string(b), valid: engine.ArgBool(args, 0, true)}
 			out, err := p.value(0)
 			if err != nil {
