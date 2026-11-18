@@ -13,14 +13,14 @@ func TestHashesARegistrySupported(t *testing.T) {
 	for _, id := range []string{
 		"MD2", "MD4", "MD6", "SHA0", "SHA3", "SM3", "Keccak", "Shake",
 		"RIPEMD", "HAS-160", "Whirlpool", "GOST_Hash",
-		"BLAKE2b", "BLAKE2s", "BLAKE3",
+		"BLAKE2b", "BLAKE2s", "BLAKE3", "Streebog",
 	} {
 		op, ok := reg.Get(id)
 		if !ok || !op.Supported {
 			t.Errorf("operation %s is not supported", id)
 		}
 	}
-	for _, id := range []string{"Snefru", "Streebog"} {
+	for _, id := range []string{"Snefru"} {
 		if op, ok := reg.Get(id); ok && op.Supported {
 			t.Errorf("operation %s must remain unsupported", id)
 		}
