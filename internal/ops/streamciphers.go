@@ -96,6 +96,7 @@ func streamciphersEncode(b []byte, f string) ([]byte, error) {
 	return nil, fmt.Errorf("unknown format %q", f)
 }
 func registerStreamCiphers(reg *engine.Registry) {
+	streamciphersRegisterMore(reg)
 	formats := []string{"Latin1", "UTF8", "UTF16", "UTF16LE", "UTF16BE", "Hex", "Base64"}
 	keys := []string{"UTF8", "UTF16", "UTF16LE", "UTF16BE", "Latin1", "Hex", "Base64"}
 	for _, drop := range []bool{false, true} {
