@@ -4,11 +4,8 @@ import (
 	"bytes"
 	"context"
 	"cyberchefgo/internal/engine"
-	"encoding/json"
 	"encoding/xml"
 	"fmt"
-	"github.com/tdewolff/parse/v2"
-	pjs "github.com/tdewolff/parse/v2/js"
 	"io"
 	"strings"
 )
@@ -36,11 +33,6 @@ func registerCodeTidyFormat(r *engine.Registry) {
 	codetidyAdd(r, "SQL Beautify", indent, func(_ context.Context, a []any, b []byte) ([]byte, error) {
 		return []byte(codetidySQL(string(b), true)), nil
 	})
-	var pa []engine.Ingredient
-	for _, name := range []string{"Location info", "Range info", "Include tokens array", "Include comments array", "Report errors and try to continue"} {
-		pa = append(pa, engine.Ingredient{Name: name, Type: "boolean", Value: false})
-	}
-	codetidyAdd(r, "JavaScript Parser", pa, codetidyJSParse)
 }
 func codetidyBraces(s, indent string) string {
 	var out strings.Builder
@@ -313,61 +305,4 @@ func codetidySQL(s string, pretty bool) string {
 	}
 	flush()
 	return strings.TrimSpace(out.String())
-}
-func codetidyJSParse(_ context.Context, a []any, b []byte) ([]byte, error) {
-	ast, e := pjs.Parse(parse.NewInputBytes(b), pjs.Options{})
-	if e != nil {
-		return nil, e
-	}
-	body := make([]map[string]string, 0, len(ast.List))
-	for _, st := range ast.List {
-		body = append(body, map[string]string{"type": strings.TrimPrefix(fmt.Sprintf("%T", st), "*js."), "source": st.String()})
-	}
-	out := map[string]any{"type": "Program", "sourceType": "script", "body": body}
-	if engine.ArgBool(a, 2, false) || engine.ArgBool(a, 3, false) {
-		l := pjs.NewLexer(parse.NewInputBytes(b))
-		var tokens, comments []map[string]any
-		pos := 0
-		for {
-			tt, data := l.Next()
-			if tt == pjs.ErrorToken {
-				if e := l.Err(); e != nil && e != io.EOF {
-					return nil, e
-				}
-				break
-			}
-			start := pos
-			pos += len(data)
-			if tt == pjs.WhitespaceToken || tt == pjs.LineTerminatorToken {
-				continue
-			}
-			t := map[string]any{"type": tt.String(), "value": string(data)}
-			if engine.ArgBool(a, 1, false) {
-				t["range"] = []int{start, pos}
-			}
-			if engine.ArgBool(a, 0, false) {
-				line := 1 + bytes.Count(b[:start], []byte("\n"))
-				endline := 1 + bytes.Count(b[:pos], []byte("\n"))
-				t["loc"] = map[string]any{"start": map[string]int{"line": line, "column": start - (bytes.LastIndexByte(b[:start], '\n') + 1)}, "end": map[string]int{"line": endline, "column": pos - (bytes.LastIndexByte(b[:pos], '\n') + 1)}}
-			}
-			if tt == pjs.CommentToken || tt == pjs.CommentLineTerminatorToken {
-				comments = append(comments, t)
-			} else {
-				tokens = append(tokens, t)
-			}
-		}
-		if engine.ArgBool(a, 2, false) {
-			if tokens == nil {
-				tokens = []map[string]any{}
-			}
-			out["tokens"] = tokens
-		}
-		if engine.ArgBool(a, 3, false) {
-			if comments == nil {
-				comments = []map[string]any{}
-			}
-			out["comments"] = comments
-		}
-	}
-	return json.MarshalIndent(out, "", "  ")
 }
