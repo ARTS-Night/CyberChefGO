@@ -168,13 +168,14 @@ Verified locally:
 ```text
 gofmt -l .            no output
 go vet ./...          PASS
-go test ./...         PASS (engine ops + HTTP API/job manager)
+go test ./...         PASS (engine, 506 operations, HTTP API/job manager)
 npm run check         PASS
 npm test --prefix web PASS (5/5)
+exe (build.ps1)        12.3 MiB; /api/health, /api/meta (508 ops, 506 supported), bake SGVsbG8= -> From Base64 -> To Hex = 48656c6c6f, UI served (HTTP 200)
 npm run build         PASS
 ```
 
-The binary was also exercised end-to-end over HTTP: health, metadata, text bake, multipart upload, file-source bake, output download, stats, foreign `Host` rejection, and a control-flow error response.
+The Windows `.exe` built with `build.ps1` was started and checked over HTTP, and the UI was driven with Playwright (15/15 checks, plus a smoke bake of every supported operation with no panics). Earlier end-to-end coverage: health, metadata, text bake, multipart upload, file-source bake, output download, stats, foreign `Host` rejection, and a control-flow error response.
 
 GitHub Actions:
 
