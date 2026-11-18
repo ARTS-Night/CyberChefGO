@@ -9,7 +9,7 @@ The UI is served from an embedded filesystem; there are no runtime Node.js, Pyth
 This is a working v0.2 implementation: nearly all official operations, but not a pixel-for-pixel CyberChef clone.
 
 - 508 operation entries are catalogued (the official names plus a few aliases).
-- 504 are implemented; 4 are not: Optical Character Recognition (placeholder only), Snefru, JavaScript Beautify and JavaScript Parser (OPERATIONS.md has the current, generated list). Everything is written with the Go standard library only: no third-party modules.
+- 506 are implemented; 2 are not: Optical Character Recognition (placeholder only) and Snefru (OPERATIONS.md has the current, generated list). Everything is written with the Go standard library only: no third-party modules.
 - `SHA256` and `SHA512` are CyberChefGO convenience aliases for fixed-size `SHA2`.
 - See [OPERATIONS.md](OPERATIONS.md) for the generated status matrix (`go run ./tools/genops`) and compatibility notes.
 - See [DESIGN.md](DESIGN.md) for verified upstream research, architecture, and deliberate deviations.
@@ -192,7 +192,7 @@ GitHub Actions:
 
 ## Known limitations
 
-- A few operations are implemented as documented subsets (for example XPath, Jsonata, PGP, Magic, Parse User Agent); OCR and Snefru are not implemented. See OPERATIONS.md.
+- A few operations are implemented as documented subsets (for example XPath, Jsonata, PGP, Magic, Parse User Agent); OCR and Snefru are not implemented; JavaScript Beautify and JavaScript Parser are best-effort subsets. See OPERATIONS.md.
 - Regex uses Go RE2, not XRegExp. Lookahead, backreferences, recursion, and XRegExp-specific syntax are unsupported.
 - `Regular expression` outputs a plain `offset<TAB>match` list, not official HTML highlights.
 - `JSON Beautify` with `Sort Object Keys` re-encodes through Go's JSON encoder; key order and number formatting may differ from official CyberChef.

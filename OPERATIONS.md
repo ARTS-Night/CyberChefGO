@@ -14,7 +14,7 @@ CyberChefGO は GCHQ CyberChef の軽量な再実装です。公式カタログ�
 
 <!-- BEGIN GENERATED OPERATIONS -->
 
-全 508 件: ✅ 実装済み 504 件 / 🚧 制御フロー未対応 0 件 / ❌ 未実装 4 件。この表は `go run ./tools/genops` が実際の登録状態から生成します（手で編集しないでください）。
+全 508 件: ✅ 実装済み 506 件 / 🚧 制御フロー未対応 0 件 / ❌ 未実装 2 件。この表は `go run ./tools/genops` が実際の登録状態から生成します（手で編集しないでください）。
 
 | CyberChef 操作名 | recipe ID | カテゴリ | 状態 | 処理方式 | ingredients (name: type = default) |
 |---|---|---|---|---|---|
@@ -71,9 +71,9 @@ CyberChefGO は GCHQ CyberChef の軽量な再実装です。公式カタログ�
 | CSS Beautify | `CSS_Beautify` | Code tidy | ✅ | materialize | `Indent string: binaryShortString = 	` |
 | CSS Minify | `CSS_Minify` | Code tidy | ✅ | materialize | `Preserve comments: boolean = false` |
 | Generic Code Beautify | `Generic_Code_Beautify` | Code tidy | ✅ | materialize | — |
-| JavaScript Beautify | `JavaScript_Beautify` | Code tidy | ❌ | — | — |
+| JavaScript Beautify | `JavaScript_Beautify` | Code tidy | ✅ | materialize | `Indent string: binaryShortString = \t`, `Quotes: option = Auto`, `Semicolons before closing braces: boolean = true`, `Include comments: boolean = true` |
 | JavaScript Minify | `JavaScript_Minify` | Code tidy | ✅ | materialize | — |
-| JavaScript Parser | `JavaScript_Parser` | Code tidy | ❌ | — | — |
+| JavaScript Parser | `JavaScript_Parser` | Code tidy | ✅ | materialize | `Location: boolean = false`, `Range: boolean = false`, `Tolerant: boolean = false`, `Source type: option = Script` |
 | Jq | `Jq` | Code tidy | ✅ | materialize | `Query: string = `, `Raw: boolean = false` |
 | PHP Deserialize | `PHP_Deserialize` | Code tidy | ✅ | stream | `Output valid JSON: boolean = true` |
 | PHP Serialize | `PHP_Serialize` | Code tidy | ✅ | stream | — |
@@ -571,3 +571,5 @@ The following operations process input incrementally with bounded working memory
 Whole-input implementations have operation-specific limits. AES-GCM, other non-streaming symmetric operations, remaining RC4 format combinations, RC6 ZERO/BIT/RANDOM padding, classic ciphers, Base32/45/58/62 conversion, Generate all hashes and password-hash inputs are limited to 8 MiB. Base58 and Base62 convert the entire value as an integer. MD6, BLAKE3, many structured and text parsers, and code-tidy operations have a 32 MiB input limit. Ascon Hash, Ascon MAC and CMAC currently buffer up to 64 MiB. Image operations limit compressed input to 64 MiB and decoded/generated images to 16 million pixels; charts limit input to 8 MiB. Argon2 memory cost is capped at 65536 KiB for both hashing and verification.
 
 This inventory remains incomplete: some buffering implementations, including non-streaming cipher modes and formats, need conversion or closer cap and mode review. Some code still uses limited in-memory reads rather than the common materialization helper. Do not assume every operation marked `stream` has bounded memory until that audit is complete.
+
+- **サブセット**: `JavaScript Beautify` は標準ライブラリだけで書いたヒューリスティックな整形で、js-beautify と出力が異なる場合があります。`JavaScript Parser` は主要な ES 構文を扱う簡易パーサーで、Esprima と完全には一致しません（入力 16 MiB・ネスト深さに上限あり）。
