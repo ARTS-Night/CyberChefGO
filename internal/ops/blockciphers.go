@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"cyberchefgo/internal/engine"
-	"golang.org/x/crypto/blowfish"
 )
 
 var blockciphersFormats = []string{"Hex", "UTF8", "Latin1", "Base64"}
@@ -72,6 +71,7 @@ func registerBlockCiphers(reg *engine.Registry) {
 	for _, dec := range []bool{false, true} {
 		blockciphersRegisterBlowfish(reg, dec)
 		blockciphersRegisterRC2(reg, dec)
+		blockciphersRegisterRC6(reg, dec)
 		blockciphersRegisterSM4(reg, dec)
 		blockciphersRegisterLS(reg, dec)
 		blockciphersRegisterWrap(reg, dec)
@@ -100,7 +100,7 @@ func blockciphersRegisterBlowfish(reg *engine.Registry, dec bool) {
 		if e != nil {
 			return nil, e
 		}
-		block, e := blowfish.NewCipher(key)
+		block, e := blockciphersNewBlowfish(key)
 		if e != nil {
 			return nil, e
 		}

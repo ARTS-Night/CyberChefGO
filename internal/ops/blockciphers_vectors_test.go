@@ -105,3 +105,72 @@ func TestBlockciphersOperationVectors(t *testing.T) {
 		t.Fatalf("LS47 operation decrypt: %s %v", plain, err)
 	}
 }
+func TestBlockciphersRC6Vectors(t *testing.T) {
+	// draft-krovetz-rc6-rc5-vectors-00, section 3.
+	for _, v := range []struct {
+		w, r             int
+		key, plain, want string
+	}{{8, 12, "00010203", "00010203", "aefc4612"}, {16, 16, "0001020304050607", "0001020304050607", "2ff0b68eaeffad5b"}, {32, 20, "000102030405060708090a0b0c0d0e0f", "000102030405060708090a0b0c0d0e0f", "3a96f9c7f6755cfe46f00e3dcd5d2a3c"}, {24, 4, "", "000102030405060708090a0b", "0177982579be2ee3303269b9"}} {
+		key, _ := hex.DecodeString(v.key)
+		plain, _ := hex.DecodeString(v.plain)
+		c, e := blockciphersNewRC6(key, v.w, v.r)
+		if e != nil {
+			t.Fatal(e)
+		}
+		out := make([]byte, len(plain))
+		c.Encrypt(out, plain)
+		if hex.EncodeToString(out) != v.want {
+			t.Fatalf("RC6 w=%d: %x", v.w, out)
+		}
+		c.Decrypt(out, out)
+		if !bytes.Equal(out, plain) {
+			t.Fatalf("RC6 w=%d decrypt: %x", v.w, out)
+		}
+	}
+}
+func TestBlockciphersBlowfishVectors(t *testing.T) {
+	// Schneier's published Blowfish test set.
+	for _, v := range []struct{ key, plain, want string }{{"0000000000000000", "0000000000000000", "4ef997456198dd78"}, {"ffffffffffffffff", "ffffffffffffffff", "51866fd5b85ecb8a"}, {"3000000000000000", "1000000000000001", "7d856f9a613063f2"}} {
+		key, _ := hex.DecodeString(v.key)
+		plain, _ := hex.DecodeString(v.plain)
+		c, err := blockciphersNewBlowfish(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := make([]byte, 8)
+		c.Encrypt(out, plain)
+		if hex.EncodeToString(out) != v.want {
+			t.Fatalf("Blowfish: %x", out)
+		}
+		c.Decrypt(out, out)
+		if !bytes.Equal(out, plain) {
+			t.Fatalf("Blowfish decrypt: %x", out)
+		}
+	}
+}
+func TestBlockciphersRC6Operation(t *testing.T) {
+	reg := engine.NewRegistry()
+	registerBlockCiphers(reg)
+	toggle := func(s string) any { return map[string]any{"option": "Hex", "string": s} }
+	args := []any{toggle("000102030405060708090a0b0c0d0e0f"), toggle(""), "ECB", "Hex", "Hex", "NO", 32, 20}
+	run := func(id, input string) string {
+		op, _ := reg.Get(id)
+		s, e := op.Runner(context.Background(), args, engine.FromBytes([]byte(input)), nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		b, e := io.ReadAll(s.Reader)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return string(b)
+	}
+	in := "000102030405060708090a0b0c0d0e0f"
+	out := run("RC6_Encrypt", in)
+	if out != "3a96f9c7f6755cfe46f00e3dcd5d2a3c" {
+		t.Fatal(out)
+	}
+	if got := run("RC6_Decrypt", out); got != in {
+		t.Fatal(got)
+	}
+}
