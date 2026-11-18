@@ -86,16 +86,8 @@ func TestCompressionMoreRegisteredSchemas(t *testing.T) {
 		name        string
 		ingredients []engine.Ingredient
 	}{
-		"Bzip2_Compress": {"Bzip2 Compress", []engine.Ingredient{
-			{Name: "Block size (100s of kb)", Type: "number", Value: float64(9)},
-			{Name: "Work factor", Type: "number", Value: float64(30)},
-		}},
-		"LZ4_Compress":   {"LZ4 Compress", []engine.Ingredient{}},
-		"LZ4_Decompress": {"LZ4 Decompress", []engine.Ingredient{}},
-		"LZMA_Compress": {"LZMA Compress", []engine.Ingredient{
-			{Name: "Compression Mode", Type: "option", Value: "7", Options: []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}},
-		}},
-		"LZMA_Decompress":  {"LZMA Decompress", []engine.Ingredient{}},
+		"LZ4_Compress":     {"LZ4 Compress", []engine.Ingredient{}},
+		"LZ4_Decompress":   {"LZ4 Decompress", []engine.Ingredient{}},
 		"LZNT1_Decompress": {"LZNT1 Decompress", []engine.Ingredient{}},
 		"LZString_Compress": {"LZString Compress", []engine.Ingredient{
 			{Name: "Compression Format", Type: "option", Value: "default", Options: formats},
@@ -135,27 +127,11 @@ func TestCompressionMoreRegisteredSchemas(t *testing.T) {
 }
 
 func TestCompressionMoreKnownAnswers(t *testing.T) {
-	t.Run("Bzip2 Compress", func(t *testing.T) {
-		want := "425a68393141592653598e9a77060000019580600400400604908020002228f353c0400c34208b7d90ca2ee48a70a1211d34ee0c"
-		if got := cmCompressHex(t, "Hello, world!", "Bzip2_Compress"); got != want {
-			t.Fatalf("got  %s\nwant %s", got, want)
-		}
-	})
 	t.Run("Bzip2 Decompress official vector", func(t *testing.T) {
 		official := "425a68393141592653598e9a7706000001958060040040060490802000220346210030b041e4b21f3f1772453850908e9a7706"
 		got := cmBakeHex(t, official, step("Bzip2_Decompress"))
 		if got != "Hello, world!" {
 			t.Fatalf("got %q, want %q", got, "Hello, world!")
-		}
-	})
-	t.Run("LZMA Compress", func(t *testing.T) {
-		want := "5d00008000ffffffffffffffff00241949986f16028ce8e65bb147c6ceb763ffff3cac0000"
-		if got := cmCompressHex(t, "Hello, world!", "LZMA_Compress"); got != want {
-			t.Fatalf("got  %s\nwant %s", got, want)
-		}
-		want = "5d00008000ffffffffffffffff002a1a08a2032566f14b78c5a205ff2ee6d9d2201aad34f8e21de84136fadc0669baa7fbdac4ef87e950a2a0eb4415ffffc5e70000"
-		if got := cmCompressHex(t, "The quick brown fox jumps over the lazy dog", "LZMA_Compress"); got != want {
-			t.Fatalf("got  %s\nwant %s", got, want)
 		}
 	})
 
@@ -231,9 +207,7 @@ func TestCompressionMoreRoundTrips(t *testing.T) {
 		name  string
 		steps []engine.Step
 	}{
-		{"Bzip2", []engine.Step{step("Bzip2_Compress"), step("Bzip2_Decompress")}},
 		{"LZ4", []engine.Step{step("LZ4_Compress"), step("LZ4_Decompress")}},
-		{"LZMA", []engine.Step{step("LZMA_Compress"), step("LZMA_Decompress")}},
 	}
 	for _, tc := range codecs {
 		t.Run(tc.name, func(t *testing.T) {
