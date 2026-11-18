@@ -23,7 +23,7 @@ const (
 	MaxPreview       = 1 << 20
 	DefaultPreview   = 256 << 10
 	MaxRecipeSteps   = 256
-	MaxArgs          = 32
+	MaxArgs          = 64
 	MaxBakeDuration  = 60 * time.Second
 	MaxExpandRatio   = 100
 )
