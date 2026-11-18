@@ -75,6 +75,7 @@ func registerBlockCiphers(reg *engine.Registry) {
 		blockciphersRegisterSM4(reg, dec)
 		blockciphersRegisterLS(reg, dec)
 		blockciphersRegisterWrap(reg, dec)
+		blockciphersRegisterGOST(reg, dec)
 	}
 }
 func blockciphersRegisterBlowfish(reg *engine.Registry, dec bool) {
