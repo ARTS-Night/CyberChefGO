@@ -48,6 +48,7 @@ func NewRegistry() *engine.Registry {
 	registerCompressionMore(reg)
 	registerCodeTidy(reg)
 
+	engine.RegisterFlow(reg)
 	for _, official := range catalog.List() {
 		id := catalog.ID(official.Name)
 		if _, exists := reg.Get(id); exists {
@@ -55,7 +56,5 @@ func NewRegistry() *engine.Registry {
 		}
 		reg.AddUnsupported(id, official.Name, official.Category, flowControlNames[official.Name])
 	}
-	// Comment is a no-op in CyberChef, but unimplemented here; make it explicit.
-	reg.AddUnsupported("Comment", "Comment", "Flow control", false)
 	return reg
 }

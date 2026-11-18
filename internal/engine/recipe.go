@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"unicode/utf16"
 )
@@ -145,8 +146,12 @@ func Execute(ctx context.Context, req BakeRequest, reg *Registry, store *TempSto
 
 	stoppedAt := 0
 	executed := 0
+	jumpCount := 0
+	totalJumps := 0
+	var registers []string
 loop:
-	for i, p := range plan {
+	for i := 0; i < len(plan); i++ {
+		p := plan[i]
 		if err := ctx.Err(); err != nil {
 			result.Intermediate = streams
 			result.Stream = current
@@ -164,6 +169,116 @@ loop:
 			result.Stream = current
 			_, runnerErr := p.op.Runner(ctx, p.args, current, env)
 			return result, runnerErr
+		}
+		switch p.step.ID {
+		case "Return":
+			executed++
+			stoppedAt = i + 1
+			break loop
+		case "Register", "Conditional_Jump":
+			data, readErr := flowRead(ctx, current)
+			if readErr != nil {
+				result.Intermediate = streams
+				result.Stream = current
+				return result, fmt.Errorf("step %d (%s): %w", i+1, p.op.Name, readErr)
+			}
+			current = FromBytes(data)
+			streams = append(streams, current)
+			if p.step.ID == "Register" {
+				flags := ""
+				if ArgBool(p.args, 1, true) {
+					flags += "i"
+				}
+				if ArgBool(p.args, 2, false) {
+					flags += "m"
+				}
+				if ArgBool(p.args, 3, false) {
+					flags += "s"
+				}
+				pattern := ArgString(p.args, 0, `([\s\S]*)`)
+				if flags != "" {
+					pattern = "(?" + flags + ")" + pattern
+				}
+				re, e := regexp.Compile(pattern)
+				if e != nil {
+					result.Intermediate = streams
+					result.Stream = current
+					return result, fmt.Errorf("step %d (Register): invalid RE2 regex: %w", i+1, e)
+				}
+				matches := re.FindStringSubmatch(string(data))
+				if matches != nil {
+					first := len(registers)
+					registers = append(registers, matches[1:]...)
+					for j := i + 1; j < len(plan); j++ {
+						if !plan[j].step.Disabled {
+							for k, v := range plan[j].args {
+								plan[j].args[k] = flowSubstitute(v, registers, first)
+							}
+						}
+					}
+				}
+			} else {
+				pattern := ArgString(p.args, 0, "")
+				if pattern != "" {
+					re, e := regexp.Compile(pattern)
+					if e != nil {
+						result.Intermediate = streams
+						result.Stream = current
+						return result, fmt.Errorf("step %d (Conditional Jump): invalid RE2 regex: %w", i+1, e)
+					}
+					match := re.Match(data)
+					if ArgBool(p.args, 1, false) {
+						match = !match
+					}
+					if match {
+						target := -1
+						for j, q := range plan {
+							if !q.step.Disabled && q.step.ID == "Label" && ArgString(q.args, 0, "") == ArgString(p.args, 2, "") {
+								target = j
+								break
+							}
+						}
+						if target >= 0 && jumpCount < ArgInt(p.args, 3, 10) {
+							jumpCount++
+							totalJumps++
+							if totalJumps > 10000 {
+								result.Intermediate = streams
+								result.Stream = current
+								return result, fmt.Errorf("%w: too many jumps", ErrLimitExceeded)
+							}
+							executed++
+							i = target
+							continue
+						}
+					}
+					jumpCount = 0
+				}
+			}
+		case "Jump":
+			target := -1
+			for j, q := range plan {
+				if !q.step.Disabled && q.step.ID == "Label" && ArgString(q.args, 0, "") == ArgString(p.args, 0, "") {
+					target = j
+					break
+				}
+			}
+			if target >= 0 && jumpCount < ArgInt(p.args, 1, 10) {
+				jumpCount++
+				totalJumps++
+				if totalJumps > 10000 {
+					result.Intermediate = streams
+					result.Stream = current
+					return result, fmt.Errorf("%w: too many jumps", ErrLimitExceeded)
+				}
+				executed++
+				if req.StopAfter > 0 && i+1 >= req.StopAfter {
+					stoppedAt = i + 1
+					break loop
+				}
+				i = target
+				continue
+			}
+			jumpCount = 0
 		}
 		next, err := p.op.Runner(ctx, p.args, current, env)
 		if err != nil {
