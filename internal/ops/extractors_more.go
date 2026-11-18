@@ -25,14 +25,14 @@ func registerExtractorsMore(reg *engine.Registry) {
 		{"Extract domains", "Extracts fully qualified domain names.", append(displayIngredients("Display total"), extractorsMoreBool("Underscore (DMARC, DKIM, etc)", false)), extractorsMoreDomains},
 		{"Extract file paths", "Extracts anything that looks like a Windows or UNIX file path.", filePathIngredients(), extractorsMoreFilePaths},
 		{"Extract hashes", "Extracts potential hashes based on hash character length.", hashIngredients(), extractorsMoreHashes},
-		{"XPath expression", "Extract information from an XML document with an XPath query.", queryIngredients("XPath", "Result delimiter"), extractorsMoreXPath},
-		{"JPath expression", "Extract information from a JSON object with a JPath query.", queryIngredients("Query", "Result delimiter"), extractorsMoreJPath},
-		{"Jsonata Query", "Query and transform JSON data with a jsonata query.", []engine.Ingredient{extractorsMoreText("Query", "string")}, extractorsMoreJsonata},
-		{"CSS selector", "Extract information from an HTML document with a CSS selector.", queryIngredients("CSS selector", "Delimiter"), extractorsMoreCSS},
+		{"XPath expression", "Extract XML using XPath paths, descendant steps, attributes, text, and simple predicates.", queryIngredients("XPath", "Result delimiter"), extractorsMoreXPath},
+		{"JPath expression", "Extract JSON using JPath paths, wildcards, recursion, and simple filters.", queryIngredients("Query", "Result delimiter"), extractorsMoreJPath},
+		{"Jsonata Query", "Query JSON using a subset of Jsonata paths, comparisons, sum, count, keys, and map.", []engine.Ingredient{extractorsMoreText("Query", "string")}, extractorsMoreJsonata},
+		{"CSS selector", "Extract HTML using basic CSS selectors, descendant and child combinators.", queryIngredients("CSS selector", "Delimiter"), extractorsMoreCSS},
 		{"Extract EXIF", "Extracts EXIF data from an image (JPEG, JPG, TIFF).", nil, extractorsMoreEXIF},
 		{"Extract ID3", "Extracts ID3 metadata from an MP3 file.", nil, extractorsMoreID3},
 		{"RAKE", "Rapid Keyword Extraction (RAKE): a domain-independent keyword extraction algorithm.", rakeIngredients(), extractorsMoreRAKE},
-		{"Template", "Render a Handlebars/Mustache template with JSON input.", []engine.Ingredient{extractorsMoreText("Template definition (.handlebars)", "")}, extractorsMoreTemplate},
+		{"Template", "Render a subset of Handlebars templates with JSON fields and each blocks.", []engine.Ingredient{extractorsMoreText("Template definition (.handlebars)", "")}, extractorsMoreTemplate},
 	} {
 		op := op
 		register(reg, engine.Operation{
