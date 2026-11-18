@@ -2,9 +2,13 @@ package ops
 
 import (
 	"encoding/binary"
+	"errors"
 	"hash"
 	"math/bits"
 )
+
+// shortcut: these hashes buffer their whole input, so cap it; upgrade to block-incremental when needed.
+const hashesASimpleMaxInput = 64 << 20
 
 type hashesASimple struct {
 	data        []byte
@@ -13,6 +17,9 @@ type hashesASimple struct {
 }
 
 func (h *hashesASimple) Write(p []byte) (int, error) {
+	if len(h.data)+len(p) > hashesASimpleMaxInput {
+		return 0, errors.New("input is too large for this hash (limit 64 MiB)")
+	}
 	h.data = append(h.data, p...)
 	return len(p), nil
 }
