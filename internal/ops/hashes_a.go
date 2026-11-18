@@ -20,12 +20,12 @@ func registerHashesA(reg *engine.Registry) {
 		Description: "MD2 message digest with a configurable number of rounds (18 by default). This algorithm is obsolete.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
-			{Name: "Rounds", Type: "number", Value: float64(18), Min: floatPtr(0)},
+			{Name: "Rounds", Type: "number", Value: float64(18), Min: floatPtr(0), Max: floatPtr(256)},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 			rounds := engine.ArgInt(args, 0, 18)
-			if rounds < 0 {
-				return nil, fmt.Errorf("MD2 rounds must not be negative")
+			if rounds < 0 || rounds > 256 {
+				return nil, fmt.Errorf("MD2 rounds must be between 0 and 256")
 			}
 			return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesAMD2(rounds) }, "Hex")
 		},
@@ -71,12 +71,12 @@ func registerHashesA(reg *engine.Registry) {
 		Description: "The original 1993 SHA-0 digest, with a configurable round count (80 by default). Obsolete.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
-			{Name: "Rounds", Type: "number", Value: float64(80), Min: floatPtr(16)},
+			{Name: "Rounds", Type: "number", Value: float64(80), Min: floatPtr(16), Max: floatPtr(256)},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 			rounds := engine.ArgInt(args, 0, 80)
-			if rounds < 16 {
-				return nil, fmt.Errorf("SHA0 rounds must be at least 16")
+			if rounds < 16 || rounds > 256 {
+				return nil, fmt.Errorf("SHA0 rounds must be between 16 and 256")
 			}
 			return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesASHA0(rounds) }, "Hex")
 		},
@@ -104,13 +104,13 @@ func registerHashesA(reg *engine.Registry) {
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
 			{Name: "Length", Type: "number", Value: float64(256)},
-			{Name: "Rounds", Type: "number", Value: float64(64), Min: floatPtr(16)},
+			{Name: "Rounds", Type: "number", Value: float64(64), Min: floatPtr(16), Max: floatPtr(256)},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 			length := engine.ArgInt(args, 0, 256)
 			rounds := engine.ArgInt(args, 1, 64)
-			if rounds < 16 {
-				return nil, fmt.Errorf("SM3 rounds must be at least 16")
+			if rounds < 16 || rounds > 256 {
+				return nil, fmt.Errorf("SM3 rounds must be between 16 and 256")
 			}
 			return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesASM3(length, rounds) }, "Hex")
 		},
@@ -281,13 +281,13 @@ func registerBlake3(reg *engine.Registry) {
 		Description: "BLAKE3 of UTF-8 input, hex encoded. Size (bytes) is required by the official operation; 32 bytes is used when omitted. An optional 32-byte UTF-8 key is supported.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
-			{Name: "Size (bytes)", Type: "number", Value: float64(32), Min: floatPtr(0)},
+			{Name: "Size (bytes)", Type: "number", Value: float64(32), Min: floatPtr(0), Max: floatPtr(1048576)},
 			{Name: "Key", Type: "string", Value: ""},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			sizeBytes := engine.ArgInt(args, 0, 32)
-			if sizeBytes < 0 {
-				return nil, fmt.Errorf("BLAKE3 size must not be negative")
+			if sizeBytes < 0 || sizeBytes > 1<<20 {
+				return nil, fmt.Errorf("BLAKE3 size must be between 0 and 1048576")
 			}
 			key := []byte(engine.ArgString(args, 1, ""))
 			if len(key) != 0 && len(key) != 32 {
