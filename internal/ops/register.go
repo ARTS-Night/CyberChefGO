@@ -50,6 +50,8 @@ func NewRegistry() *engine.Registry {
 	registerFinalA(reg)
 	registerFinalB(reg)
 	registerFinalC(reg)
+	registerFinalD(reg)
+	registerFinalE(reg)
 
 	engine.RegisterFlow(reg)
 	for _, official := range catalog.List() {
