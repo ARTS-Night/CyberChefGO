@@ -18,6 +18,8 @@ func finalABcrypt(password, salt []byte, rounds int) (string, error) {
 }
 
 func registerFinalA(reg *engine.Registry) {
+	finalARegisterGOSTMAC(reg, false)
+	finalARegisterGOSTMAC(reg, true)
 	register(reg, engine.Operation{ID: "Bcrypt", Name: "Bcrypt", Category: "Hashing", Description: "Hash a password using bcrypt with a random salt. Passwords are limited to their first 72 bytes.", Supported: true, InputType: "string", OutputType: "string", Mode: "stream", Ingredients: []engine.Ingredient{{Name: "Rounds", Type: "number", Value: 10}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		rounds := engine.ArgInt(args, 0, 10)
 		if rounds < 4 || rounds > 31 {
