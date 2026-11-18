@@ -24,6 +24,17 @@ func registerPGPPubKey(reg *engine.Registry) {
 		ingredients []engine.Ingredient
 		fn          func([]byte, []any) ([]byte, error)
 	}{
+		{"Generate PGP Key Pair", []engine.Ingredient{{Name: "Key type", Type: "option", Value: "RSA-1024", Options: []string{"RSA-1024", "RSA-2048", "RSA-4096", "ECC-256", "ECC-384", "ECC-521"}}, {Name: "Password (optional)", Type: "string", Value: ""}, {Name: "Name (optional)", Type: "string", Value: ""}, {Name: "Email (optional)", Type: "string", Value: ""}}, pgpPubKeyGenerate},
+		{"PGP Encrypt", pgpPubKeyArgs("Public key of recipient"), func(b []byte, a []any) ([]byte, error) { return pgpPubKeyEncrypt(b, a, false) }},
+		{"PGP Decrypt", pgpPubKeyArgs("Private key of recipient", "Private key passphrase"), func(b []byte, a []any) ([]byte, error) { return pgpPubKeyDecrypt(b, a, false) }},
+		{"PGP Sign", pgpPubKeyArgs("Private key of signer", "Private key passphrase"), pgpPubKeySign},
+		{"PGP Verify", pgpPubKeyArgs("Public key of signer"), pgpPubKeyVerify},
+		{"PGP Encrypt and Sign", pgpPubKeyArgs("Private key of signer", "Private key passphrase", "Public key of recipient"), func(b []byte, a []any) ([]byte, error) { return pgpPubKeyEncrypt(b, a, true) }},
+		{"PGP Decrypt and Verify", pgpPubKeyArgs("Public key of signer", "Private key of recipient", "Private key password"), func(b []byte, a []any) ([]byte, error) { return pgpPubKeyDecrypt(b, a, true) }},
+		{"Parse PGP Key", nil, pgpPubKeyParse},
+		{"Parse X.509 certificate bundles", nil, pgpPubKeyBundle},
+		{"SM2 Encrypt", []engine.Ingredient{{Name: "Public Key X", Type: "string", Value: "DEADBEEF"}, {Name: "Public Key Y", Type: "string", Value: "DEADBEEF"}, {Name: "Output Format", Type: "option", Value: "C1C3C2", Options: []string{"C1C3C2", "C1C2C3"}}, {Name: "Curve", Type: "option", Value: "sm2p256v1", Options: []string{"sm2p256v1"}}}, pgpPubKeySM2Encrypt},
+		{"SM2 Decrypt", []engine.Ingredient{{Name: "Private Key", Type: "string", Value: "DEADBEEF"}, {Name: "Input Format", Type: "option", Value: "C1C3C2", Options: []string{"C1C3C2", "C1C2C3"}}, {Name: "Curve", Type: "option", Value: "sm2p256v1", Options: []string{"sm2p256v1"}}}, pgpPubKeySM2Decrypt},
 		{"Parse CSR", []engine.Ingredient{{Name: "Input format", Type: "option", Value: "PEM", Options: []string{"PEM"}}}, pgpPubKeyCSR},
 		{"Parse X.509 certificate", pgpPubKeyFormats(), pgpPubKeyCert},
 		{"Parse X.509 CRL", pgpPubKeyFormats(), pgpPubKeyCRL},

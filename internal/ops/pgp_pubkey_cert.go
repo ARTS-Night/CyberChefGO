@@ -78,3 +78,33 @@ func pgpPubKeyCRL(b []byte, args []any) ([]byte, error) {
 func pgpPubKeyFormats() []engine.Ingredient {
 	return []engine.Ingredient{{Name: "Input format", Type: "option", Value: "PEM", Options: []string{"PEM", "DER Hex", "Base64", "Raw"}}}
 }
+func pgpPubKeyBundle(b []byte, _ []any) ([]byte, error) {
+	var out strings.Builder
+	count := 0
+	for len(b) > 0 {
+		block, rest := pem.Decode(b)
+		if block == nil {
+			if len(strings.TrimSpace(string(b))) != 0 {
+				return nil, fmt.Errorf("invalid certificate bundle")
+			}
+			break
+		}
+		b = rest
+		if block.Type != "CERTIFICATE" {
+			return nil, fmt.Errorf("unexpected PEM type %q", block.Type)
+		}
+		text, err := pgpPubKeyCert(pem.EncodeToMemory(block), nil)
+		if err != nil {
+			return nil, err
+		}
+		count++
+		if count > 1 {
+			out.WriteByte('\n')
+		}
+		fmt.Fprintf(&out, "Certificate %d\n%s", count, text)
+	}
+	if count == 0 {
+		return nil, fmt.Errorf("no certificates in bundle")
+	}
+	return []byte(out.String()), nil
+}

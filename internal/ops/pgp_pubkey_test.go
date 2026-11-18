@@ -73,6 +73,10 @@ func TestPGPPubKeyCertificates(t *testing.T) {
 	if e != nil || !strings.Contains(string(out), "example.test") {
 		t.Fatalf("%s %v", out, e)
 	}
+	bundle, e := pgpPubKeyBundle(append(append([]byte{}, p...), p...), nil)
+	if e != nil || !strings.Contains(string(bundle), "Certificate 2\n") {
+		t.Fatalf("bundle: %s %v", bundle, e)
+	}
 	csr, e := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{Subject: tmpl.Subject}, key)
 	if e != nil {
 		t.Fatal(e)
