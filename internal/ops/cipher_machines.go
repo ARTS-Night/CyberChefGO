@@ -78,6 +78,10 @@ func cipherMachinesPairs(s string, full bool) ([26]int, error) {
 	return m, nil
 }
 func registerCipherMachines(reg *engine.Registry) {
+	registerCipherMachinesTypex(reg)
+	registerCipherMachinesLorenz(reg)
+	registerCipherMachinesBombe(reg)
+	registerCipherMachinesMultipleBombe(reg)
 	letters := strings.Split("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "")
 	ing := []engine.Ingredient{{Name: "Model", Type: "argSelector", Value: "3-rotor", Options: []string{"3-rotor", "4-rotor"}}, {Name: "Left-most (4th) rotor", Type: "editableOption", Value: cipherMachinesFourth[0], Options: cipherMachinesFourth}, {Name: "Left-most rotor ring setting", Type: "option", Value: "A", Options: letters}, {Name: "Left-most rotor initial value", Type: "option", Value: "A", Options: letters}}
 	names := []string{"Left-hand rotor", "Middle rotor", "Right-hand rotor"}
