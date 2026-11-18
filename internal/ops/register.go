@@ -52,6 +52,7 @@ func NewRegistry() *engine.Registry {
 	registerFinalC(reg)
 	registerFinalD(reg)
 	registerFinalE(reg)
+	registerOCRPlaceholder(reg)
 
 	engine.RegisterFlow(reg)
 	for _, official := range catalog.List() {
