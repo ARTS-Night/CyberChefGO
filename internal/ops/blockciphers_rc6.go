@@ -136,7 +136,7 @@ func blockciphersRegisterRC6(reg *engine.Registry, dec bool) {
 	}
 	name := "RC6 " + action
 	ing := []engine.Ingredient{blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Mode", "CBC", "CFB", "OFB", "CTR", "ECB"), blockciphersOption("Input", inFmt, outFmt), blockciphersOption("Output", outFmt, inFmt), blockciphersOption("Padding", "PKCS5", "NO", "ZERO", "RANDOM", "BIT"), {Name: "Word Size", Type: "number", Value: 32, Min: floatPtr(8), Max: floatPtr(256)}, {Name: "Rounds", Type: "number", Value: 20, Min: floatPtr(1), Max: floatPtr(255)}}
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "RC6 with configurable word size and rounds.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: blockciphersRunner(func(ctx context.Context, args []any, b []byte) ([]byte, error) {
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "RC6 with configurable word size and rounds.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: blockciphersRC6Runner(dec, inFmt, outFmt, blockciphersRunner(func(ctx context.Context, args []any, b []byte) ([]byte, error) {
 		key, e := blockciphersBytes(args, 0, "")
 		if e != nil {
 			return nil, e
@@ -225,5 +225,5 @@ func blockciphersRegisterRC6(reg *engine.Registry, dec bool) {
 			}
 		}
 		return blockciphersOutput(b, engine.ArgString(args, 4, outFmt))
-	})})
+	}))})
 }

@@ -1,10 +1,12 @@
 package ops
 
 import (
+	"bufio"
 	"context"
 	"cyberchefgo/internal/engine"
 	"encoding/binary"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -48,29 +50,43 @@ func streamciphersRegisterTEA(r *engine.Registry) {
 			if dec {
 				name = alg + " Decrypt"
 			}
-			runner := streamciphersRun(func(ctx context.Context, a []any, b []byte) ([]byte, error) {
+			runner := func(ctx context.Context, a []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 				key, e := decodeToggleBytes(engine.ArgToggle(a, 0, "Hex", ""))
 				if e != nil {
 					return nil, e
 				}
-				if len(key) != 16 || len(b)%8 != 0 {
+				if len(key) != 16 {
 					return nil, fmt.Errorf("requires a 16-byte key and input in complete 8-byte blocks")
 				}
 				var k [4]uint32
 				for i := range k {
 					k[i] = binary.BigEndian.Uint32(key[i*4:])
 				}
-				for i := 0; i < len(b); i += 8 {
-					if i%65536 == 0 {
-						if e = ctx.Err(); e != nil {
-							return nil, e
+				return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
+					br := bufio.NewReaderSize(engine.CtxReader{Ctx: ctx, R: r}, engine.BufSize)
+					bw := bufio.NewWriterSize(w, engine.BufSize)
+					var block [8]byte
+					for {
+						n, err := io.ReadFull(br, block[:])
+						if err == io.EOF {
+							return bw.Flush()
+						}
+						if err != nil {
+							if err == io.ErrUnexpectedEOF {
+								return fmt.Errorf("requires a 16-byte key and input in complete 8-byte blocks")
+							}
+							return err
+						}
+						if n == 8 {
+							streamciphersTEABlock(block[:], k, alg == "XTEA", dec)
+							if _, err = bw.Write(block[:]); err != nil {
+								return err
+							}
 						}
 					}
-					streamciphersTEABlock(b[i:i+8], k, alg == "XTEA", dec)
-				}
-				return b, nil
-			})
-			register(r, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "Processes complete 8-byte blocks using ECB, a 16-byte key, and no padding.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: []engine.Ingredient{streamciphersToggle("Key", "Hex", []string{"Hex", "UTF8", "Latin1", "Base64"})}, Runner: runner})
+				}), nil
+			}
+			register(r, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "Processes complete 8-byte blocks using ECB, a 16-byte key, and no padding.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{streamciphersToggle("Key", "Hex", []string{"Hex", "UTF8", "Latin1", "Base64"})}, Runner: runner})
 		}
 	}
 }

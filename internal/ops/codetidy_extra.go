@@ -15,11 +15,11 @@ import (
 
 func codetidyWhole(ctx context.Context, in *engine.Stream, fn func([]byte) ([]byte, error)) *engine.Stream {
 	return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-		b, e := io.ReadAll(io.LimitReader(r, engine.MaxOutput+1))
+		b, e := io.ReadAll(io.LimitReader(r, materializeLimit+1))
 		if e != nil {
 			return e
 		}
-		if int64(len(b)) > engine.MaxOutput {
+		if int64(len(b)) > materializeLimit {
 			return engine.ErrLimitExceeded
 		}
 		out, e := fn(b)
@@ -42,7 +42,7 @@ func codetidyAdd(reg *engine.Registry, name string, ingredients []engine.Ingredi
 	case "JavaScript Minify", "CSS Minify", "XML Minify":
 		desc = "Conservative lexical minification; preserves literals and significant whitespace."
 	}
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Code tidy", Description: desc, Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: ingredients, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Code tidy", Description: desc, Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ingredients, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		return codetidyWhole(ctx, in, func(b []byte) ([]byte, error) { return fn(ctx, args, b) }), nil
 	}})
 }

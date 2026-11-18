@@ -44,7 +44,7 @@ func registerHashesA(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "MD6", Name: "MD6", Category: "Hashing",
 		Description: "MD6 message digest. Size is in bits (0-512), Levels controls the Merkle-tree depth and Key is a plain UTF-8 string.",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Size", Type: "number", Value: float64(256), Min: floatPtr(0), Max: floatPtr(512)},
 			{Name: "Levels", Type: "number", Value: float64(64), Min: floatPtr(0)},
@@ -54,7 +54,7 @@ func registerHashesA(reg *engine.Registry) {
 			size := engine.ArgInt(args, 0, 256)
 			levels := engine.ArgInt(args, 1, 64)
 			key := engine.ArgString(args, 2, "")
-			data, err := materialize(ctx, in, env, env.MaxOutput)
+			data, err := materialize(ctx, in, env, materializeLimit)
 			if err != nil {
 				return nil, err
 			}
@@ -279,7 +279,7 @@ func registerBlake3(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "BLAKE3", Name: "BLAKE3", Category: "Hashing",
 		Description: "BLAKE3 of UTF-8 input, hex encoded. Size (bytes) is required by the official operation; 32 bytes is used when omitted. An optional 32-byte UTF-8 key is supported.",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Size (bytes)", Type: "number", Value: float64(32), Min: floatPtr(0), Max: floatPtr(1048576)},
 			{Name: "Key", Type: "string", Value: ""},
@@ -293,7 +293,7 @@ func registerBlake3(reg *engine.Registry) {
 			if len(key) != 0 && len(key) != 32 {
 				return nil, fmt.Errorf("BLAKE3 key must be exactly 32 bytes long")
 			}
-			data, err := materialize(ctx, in, env, env.MaxOutput)
+			data, err := materialize(ctx, in, env, materializeLimit)
 			if err != nil {
 				return nil, err
 			}

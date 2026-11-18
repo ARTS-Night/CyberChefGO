@@ -38,7 +38,7 @@ func registerMultimediaMoreCharts(reg *engine.Registry) {
 		args []engine.Ingredient
 	}{{"Heatmap chart", heat}, {"Hex Density chart", hex}, {"Series chart", series}} {
 		name := e.name
-		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Multimedia", Description: "Render data as an SVG chart; density charts use a white-to-black scale and do not draw empty hexagons.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: e.args, Runner: func(ctx context.Context, a []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Multimedia", Description: "Render data as an SVG chart; density charts use a white-to-black scale and do not draw empty hexagons.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: e.args, Runner: func(ctx context.Context, a []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
 				data, err := io.ReadAll(io.LimitReader(r, 8<<20+1))
 				if err != nil {

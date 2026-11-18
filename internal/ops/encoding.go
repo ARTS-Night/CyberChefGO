@@ -144,7 +144,14 @@ func registerEncoding(reg *engine.Registry) {
 			if err != nil {
 				return nil, err
 			}
-			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
+			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) (result error) {
+				buffered := bufio.NewWriterSize(w, engine.BufSize)
+				w = buffered
+				defer func() {
+					if result == nil {
+						result = buffered.Flush()
+					}
+				}()
 				carry := make([]byte, 0, 3)
 				buf := make([]byte, engine.BufSize)
 				for {
@@ -155,7 +162,7 @@ func registerEncoding(reg *engine.Registry) {
 					for i := 0; i < n; i++ {
 						carry = append(carry, buf[i])
 						if len(carry) == 3 {
-							if _, werr := w.Write(base64EncodeBlock(a, pad, carry, 3)); werr != nil {
+							if werr := memoryWriteBase64(buffered, a, pad, carry); werr != nil {
 								return werr
 							}
 							carry = carry[:0]
@@ -163,7 +170,7 @@ func registerEncoding(reg *engine.Registry) {
 					}
 					if err == io.EOF {
 						if len(carry) > 0 {
-							if _, werr := w.Write(base64EncodeBlock(a, pad, carry, len(carry))); werr != nil {
+							if werr := memoryWriteBase64(buffered, a, pad, carry); werr != nil {
 								return werr
 							}
 						}
@@ -196,13 +203,19 @@ func registerEncoding(reg *engine.Registry) {
 			if err != nil {
 				return nil, err
 			}
-			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
+			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) (result error) {
+				buffered := bufio.NewWriterSize(w, engine.BufSize)
+				w = buffered
+				defer func() {
+					if result == nil {
+						result = buffered.Flush()
+					}
+				}()
 				group := make([]byte, 0, 4)
 				done := false
 				flush := func() error {
 					if len(group) > 1 {
-						_, err := w.Write(decodeB64Group(nil, group, len(group)))
-						return err
+						return memoryWriteBase64Decoded(buffered, group)
 					}
 					return nil
 				}
@@ -236,7 +249,7 @@ func registerEncoding(reg *engine.Registry) {
 						}
 						group = append(group, byte(v))
 						if len(group) == 4 {
-							if _, e := w.Write(decodeB64Group(nil, group, 4)); e != nil {
+							if e := memoryWriteBase64Decoded(buffered, group); e != nil {
 								return e
 							}
 							group = group[:0]
@@ -273,7 +286,14 @@ func registerEncoding(reg *engine.Registry) {
 				return nil, err
 			}
 			digits := []byte("0123456789abcdef")
-			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
+			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) (result error) {
+				buffered := bufio.NewWriterSize(w, engine.BufSize)
+				w = buffered
+				defer func() {
+					if result == nil {
+						result = buffered.Flush()
+					}
+				}()
 				first := true
 				line := 0
 				buf := make([]byte, engine.BufSize)
@@ -292,8 +312,10 @@ func registerEncoding(reg *engine.Registry) {
 							return e
 						}
 						b := buf[i]
-						pair := []byte{digits[b>>4], digits[b&0x0f]}
-						if _, e := w.Write(pair); e != nil {
+						if e := buffered.WriteByte(digits[b>>4]); e != nil {
+							return e
+						}
+						if e := buffered.WriteByte(digits[b&0x0f]); e != nil {
 							return e
 						}
 						first = false
@@ -325,7 +347,14 @@ func registerEncoding(reg *engine.Registry) {
 			{Name: "Delimiter", Type: "option", Value: "Auto", Options: []string{"Auto", "Space", "Percent", "Comma", "Semi-colon", "Colon", "Line feed", "CRLF", "0x", "0x with comma", "\\x", "None"}},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
-			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
+			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) (result error) {
+				buffered := bufio.NewWriterSize(w, engine.BufSize)
+				w = buffered
+				defer func() {
+					if result == nil {
+						result = buffered.Flush()
+					}
+				}()
 				var high byte = 0xff
 				emit := func(c byte) error {
 					v, ok := hexVal(c)
@@ -336,7 +365,7 @@ func registerEncoding(reg *engine.Registry) {
 						high = v
 						return nil
 					}
-					_, err := w.Write([]byte{high<<4 | v})
+					err := buffered.WriteByte(high<<4 | v)
 					high = 0xff
 					return err
 				}
@@ -826,4 +855,53 @@ func registerHTML(reg *engine.Registry) {
 			}), nil
 		},
 	})
+}
+
+// Encode/decode into a small buffered writer without allocating for every group.
+func memoryWriteBase64(w *bufio.Writer, alphabet []byte, pad byte, b []byte) error {
+	var out [4]byte
+	out[0] = alphabet[b[0]>>2]
+	var second, third byte
+	if len(b) > 1 {
+		second = b[1]
+	}
+	if len(b) > 2 {
+		third = b[2]
+	}
+	out[1] = alphabet[(b[0]&3)<<4|second>>4]
+	n := 2
+	if len(b) > 1 {
+		out[n] = alphabet[(second&15)<<2|third>>6]
+		n++
+	} else if pad != 0 {
+		out[n] = pad
+		n++
+	}
+	if len(b) > 2 {
+		out[n] = alphabet[third&63]
+		n++
+	} else if pad != 0 {
+		out[n] = pad
+		n++
+	}
+	_, err := w.Write(out[:n])
+	return err
+}
+func memoryWriteBase64Decoded(w *bufio.Writer, g []byte) error {
+	if len(g) > 1 {
+		if err := w.WriteByte(g[0]<<2 | g[1]>>4); err != nil {
+			return err
+		}
+	}
+	if len(g) > 2 {
+		if err := w.WriteByte(g[1]<<4 | g[2]>>2); err != nil {
+			return err
+		}
+	}
+	if len(g) > 3 {
+		if err := w.WriteByte(g[2]<<6 | g[3]); err != nil {
+			return err
+		}
+	}
+	return nil
 }

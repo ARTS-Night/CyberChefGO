@@ -97,7 +97,7 @@ func symRegisterBlock(reg *engine.Registry, alg string, dec bool) {
 		}
 		ing = append(ing, symToggle("Additional Authenticated Data", "Hex", symEnc))
 	}
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: symRunner(func(args []any, b []byte) ([]byte, error) {
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: symStreamingRunner(alg, dec, input, output, symRunner(func(args []any, b []byte) ([]byte, error) {
 		key, e := symBytes(args, 0, "Hex")
 		if e != nil {
 			return nil, e
@@ -236,7 +236,7 @@ func symRegisterBlock(reg *engine.Registry, alg string, dec bool) {
 			return []byte(hex.EncodeToString(b)), nil
 		}
 		return b, nil
-	})})
+	}))})
 }
 func symRegisterKDF(reg *engine.Registry) {
 	hashes := []string{"SHA1", "SHA256", "SHA384", "SHA512", "MD5"}
