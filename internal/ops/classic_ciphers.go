@@ -13,11 +13,14 @@ import (
 type classicFn func(string, []any) (string, error)
 
 func classicRegister(reg *engine.Registry, name string, ingredients []engine.Ingredient, fn classicFn) {
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Classic ciphers", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: ingredients, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Classic ciphers", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ingredients, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-			b, err := io.ReadAll(r)
+			b, err := io.ReadAll(io.LimitReader(r, engine.MaxTextInput+1))
 			if err != nil {
 				return err
+			}
+			if len(b) > engine.MaxTextInput {
+				return fmt.Errorf("input exceeds 8 MiB materialization limit")
 			}
 			out, err := fn(string(b), args)
 			if err != nil {

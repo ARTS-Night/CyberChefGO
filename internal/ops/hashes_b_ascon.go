@@ -154,13 +154,16 @@ func registerAscon(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Ascon_Hash", Name: "Ascon Hash", Category: "Hashing",
 		Description: "Hashes data using the Ascon-Hash256 algorithm, as specified in the Ascon v1.2 hash and XOF specification.",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "materialize",
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, engine.MaxOutput))
+				data, err := io.ReadAll(io.LimitReader(r, (64<<20)+1))
 				if err != nil {
 					return err
+				}
+				if len(data) > (64 << 20) {
+					return fmt.Errorf("input exceeds materialization limit (%d bytes)", (64 << 20))
 				}
 				if err := ctx.Err(); err != nil {
 					return err
@@ -174,7 +177,7 @@ func registerAscon(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Ascon_MAC", Name: "Ascon MAC", Category: "Hashing",
 		Description: "Computes a message authentication code using the keyed Ascon-Mac function from the Ascon v1.2 specification.",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Key", Type: "toggleString", Value: map[string]any{"option": "Hex", "string": ""}, Options: []string{"Hex", "UTF8", "Latin1", "Base64"}},
 		},
@@ -187,9 +190,12 @@ func registerAscon(reg *engine.Registry) {
 				return nil, fmt.Errorf("Ascon MAC key must be exactly 16 bytes, got %d", len(key))
 			}
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, engine.MaxOutput))
+				data, err := io.ReadAll(io.LimitReader(r, (64<<20)+1))
 				if err != nil {
 					return err
+				}
+				if len(data) > (64 << 20) {
+					return fmt.Errorf("input exceeds materialization limit (%d bytes)", (64 << 20))
 				}
 				if err := ctx.Err(); err != nil {
 					return err

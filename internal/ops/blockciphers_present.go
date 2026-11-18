@@ -1,7 +1,6 @@
 package ops
 
 import (
-	"context"
 	"crypto/cipher"
 	"cyberchefgo/internal/engine"
 	"encoding/binary"
@@ -89,31 +88,5 @@ func blockciphersRegisterGeneric(reg *engine.Registry, name string, dec bool, ne
 		action, inFmt, outFmt = "Decrypt", "Hex", "Raw"
 	}
 	name += " " + action
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: name + " using PKCS#7 padding for CBC and ECB.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: []engine.Ingredient{blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Mode", "CBC", "CFB", "OFB", "CTR", "ECB"), blockciphersOption("Input", inFmt, outFmt), blockciphersOption("Output", outFmt, inFmt)}, Runner: blockciphersRunner(func(ctx context.Context, args []any, b []byte) ([]byte, error) {
-		key, e := blockciphersBytes(args, 0, "")
-		if e != nil {
-			return nil, e
-		}
-		c, e := newCipher(key)
-		if e != nil {
-			return nil, e
-		}
-		iv, e := blockciphersBytes(args, 1, "")
-		if e != nil {
-			return nil, e
-		}
-		mode := engine.ArgString(args, 2, "CBC")
-		if mode != "ECB" && len(iv) != c.BlockSize() {
-			return nil, fmt.Errorf("IV must be %d bytes", c.BlockSize())
-		}
-		b, e = blockciphersInput(b, engine.ArgString(args, 3, inFmt))
-		if e != nil {
-			return nil, e
-		}
-		b, e = blockciphersApply(ctx, c, b, iv, mode, dec, true)
-		if e != nil {
-			return nil, e
-		}
-		return blockciphersOutput(b, engine.ArgString(args, 4, outFmt))
-	})})
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: name + " using PKCS#7 padding for CBC and ECB.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Mode", "CBC", "CFB", "OFB", "CTR", "ECB"), blockciphersOption("Input", inFmt, outFmt), blockciphersOption("Output", outFmt, inFmt)}, Runner: blockciphersStreamingRunner(dec, inFmt, outFmt, newCipher, false)})
 }

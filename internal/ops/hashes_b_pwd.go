@@ -14,7 +14,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Bcrypt_compare", Name: "Bcrypt compare", Category: "Hashing",
 		Description: "Tests whether the input matches the given bcrypt hash.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Hash", Type: "string", Value: ""},
 		},
@@ -33,7 +33,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Bcrypt_parse", Name: "Bcrypt parse", Category: "Hashing",
 		Description: "Parses a bcrypt hash to determine the number of rounds used, the salt, and the password hash.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
@@ -55,8 +55,8 @@ func registerHashesBPwd(reg *engine.Registry) {
 
 	register(reg, engine.Operation{
 		ID: "Argon2", Name: "Argon2", Category: "Hashing",
-		Description: "Argon2 key derivation (up to 100 iterations, 1048576 KiB memory, 255 lanes and 1048576 output bytes).",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Description: "Argon2 key derivation (up to 100 iterations, 65536 KiB memory, 255 lanes and 1048576 output bytes).",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Salt", Type: "toggleString", Value: map[string]any{"option": "UTF8", "string": "somesalt"}, Options: []string{"UTF8", "Hex", "Base64", "Latin1"}},
 			{Name: "Iterations", Type: "number", Value: float64(3)},
@@ -77,7 +77,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 			hashLen := engine.ArgInt(args, 4, 32)
 			typeArg := engine.ArgString(args, 5, "Argon2i")
 			outFormat := engine.ArgString(args, 6, "Encoded hash")
-			if iterations < 1 || iterations > 100 || parallelism < 1 || parallelism > 255 || memory < 8*parallelism || memory > 1048576 || hashLen < 4 || hashLen > 1048576 || len(salt) < 8 {
+			if iterations < 1 || iterations > 100 || parallelism < 1 || parallelism > 255 || memory < 8*parallelism || memory > 65536 || hashLen < 4 || hashLen > 1048576 || len(salt) < 8 {
 				return nil, fmt.Errorf("invalid Argon2 parameters")
 			}
 			var mode int
@@ -109,7 +109,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Argon2_compare", Name: "Argon2 compare", Category: "Hashing",
 		Description: "Tests whether the input matches the given encoded Argon2 hash.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Encoded hash", Type: "string", Value: ""},
 		},
@@ -156,7 +156,7 @@ func hashesBArgon2Verify(password []byte, encoded string) bool {
 	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &memoryV, &timeV, &threadsV); err != nil {
 		return false
 	}
-	if timeV == 0 || timeV > 100 || memoryV < 8 || memoryV > 1048576 || threadsV == 0 || threadsV > 255 || memoryV < 8*threadsV {
+	if timeV == 0 || timeV > 100 || memoryV < 8 || memoryV > 65536 || threadsV == 0 || threadsV > 255 || memoryV < 8*threadsV {
 		return false
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])

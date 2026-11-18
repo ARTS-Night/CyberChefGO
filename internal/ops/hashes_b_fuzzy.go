@@ -238,7 +238,7 @@ func registerHashesBFuzzy(reg *engine.Registry) {
 		register(reg, engine.Operation{
 			ID: op.id, Name: op.name, Category: "Hashing",
 			Description: "Context triggered piecewise (fuzzy) hashing.",
-			Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+			Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 			Ingredients: []engine.Ingredient{},
 			Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 				return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
@@ -259,7 +259,7 @@ func registerHashesBFuzzy(reg *engine.Registry) {
 		register(reg, engine.Operation{
 			ID: op.id, Name: op.name, Category: "Hashing",
 			Description: "Compares two fuzzy hashes to determine their similarity on a scale of 0 to 100.",
-			Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+			Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 			Ingredients: []engine.Ingredient{
 				{Name: "Delimiter", Type: "option", Value: "Line feed", Options: []string{"Line feed", "CRLF", "Space", "Comma"}},
 			},

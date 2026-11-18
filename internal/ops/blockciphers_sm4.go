@@ -1,7 +1,6 @@
 package ops
 
 import (
-	"context"
 	"cyberchefgo/internal/engine"
 	"encoding/binary"
 	"fmt"
@@ -85,54 +84,5 @@ func blockciphersRegisterSM4(reg *engine.Registry, dec bool) {
 	if dec {
 		modes = append(modes, "CBC/NoPadding", "ECB/NoPadding")
 	}
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "SM4 block cipher.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: []engine.Ingredient{blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Mode", modes...), blockciphersOption("Input", "Raw", "Hex"), blockciphersOption("Output", "Hex", "Raw")}, Runner: blockciphersRunner(func(ctx context.Context, args []any, b []byte) ([]byte, error) {
-		key, e := blockciphersBytes(args, 0, "")
-		if e != nil {
-			return nil, e
-		}
-		c, e := blockciphersNewSM4(key)
-		if e != nil {
-			return nil, e
-		}
-		iv, e := blockciphersBytes(args, 1, "")
-		if e != nil {
-			return nil, e
-		}
-		mode := engine.ArgString(args, 2, "CBC")
-		b, e = blockciphersInput(b, engine.ArgString(args, 3, "Raw"))
-		if e != nil {
-			return nil, e
-		}
-		if mode != "ECB" && mode != "ECB/NoPadding" && len(iv) != 16 {
-			return nil, fmt.Errorf("IV must be 16 bytes")
-		}
-		if len(b) == 0 {
-			return blockciphersOutput(b, engine.ArgString(args, 4, "Hex"))
-		}
-		// CyberChef increments only the low 32 bits of the CTR block.
-		if mode == "CTR" {
-			out := make([]byte, len(b))
-			var counter, stream [16]byte
-			copy(counter[:], iv)
-			initial := binary.BigEndian.Uint32(counter[12:])
-			for i := 0; i < len(b); i += 16 {
-				if i%65536 == 0 {
-					if e := ctx.Err(); e != nil {
-						return nil, e
-					}
-				}
-				binary.BigEndian.PutUint32(counter[12:], initial+uint32(i/16))
-				c.Encrypt(stream[:], counter[:])
-				for j := 0; j < 16 && i+j < len(b); j++ {
-					out[i+j] = b[i+j] ^ stream[j]
-				}
-			}
-			return blockciphersOutput(out, engine.ArgString(args, 4, "Hex"))
-		}
-		b, e = blockciphersApply(ctx, c, b, iv, strings.Split(mode, "/")[0], dec, !strings.HasSuffix(mode, "/NoPadding"))
-		if e != nil {
-			return nil, e
-		}
-		return blockciphersOutput(b, engine.ArgString(args, 4, "Hex"))
-	})})
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "SM4 block cipher.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Mode", modes...), blockciphersOption("Input", "Raw", "Hex"), blockciphersOption("Output", "Hex", "Raw")}, Runner: blockciphersSM4Runner(dec)})
 }

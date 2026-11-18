@@ -605,19 +605,15 @@ func registerHashesBCRC(reg *engine.Registry) {
 					return nil, fmt.Errorf("unknown CRC algorithm %q", algo)
 				}
 			}
+			state, err := newHashesBCRCState(model)
+			if err != nil {
+				return nil, err
+			}
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, engine.MaxOutput))
-				if err != nil {
+				if _, err := io.CopyBuffer(state, engine.CtxReader{Ctx: ctx, R: r}, make([]byte, engine.BufSize)); err != nil {
 					return err
 				}
-				if err := ctx.Err(); err != nil {
-					return err
-				}
-				out, err := hashesBCRC(model, data)
-				if err != nil {
-					return err
-				}
-				_, err = io.WriteString(w, out)
+				_, err := io.WriteString(w, state.String())
 				return err
 			}), nil
 		},
@@ -818,37 +814,62 @@ func registerHashesBCRC(reg *engine.Registry) {
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			length := engine.ArgString(args, 0, "All")
 			includeNames := engine.ArgBool(args, 1, true)
-			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, engine.MaxOutput))
-				if err != nil {
-					return err
+			type accumulator interface {
+				io.Writer
+				String() string
+			}
+			type selectedChecksum struct {
+				name  string
+				state accumulator
+			}
+			var selected []selectedChecksum
+			for _, entry := range checksums {
+				if length != "All" && length != hashesBChecksumBits(entry.name) {
+					continue
 				}
-				for _, e := range checksums {
+				var state accumulator
+				var err error
+				if entry.crc != "" {
+					state, err = newHashesBCRCState(hashesBCRCModels[entry.crc])
+				} else {
+					state, err = newHashesBSpecialState(entry.special)
+				}
+				if err != nil {
+					return nil, err
+				}
+				selected = append(selected, selectedChecksum{entry.name, state})
+			}
+			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
+				buf := make([]byte, engine.BufSize)
+				for {
 					if err := ctx.Err(); err != nil {
 						return err
 					}
-					// CyberChef derives the bit length from the name, e.g. CRC-32/XZ -> 32.
-					bits := hashesBChecksumBits(e.name)
-					if length != "All" && length != bits {
-						continue
+					n, err := r.Read(buf)
+					if n > 0 {
+						for _, entry := range selected {
+							if _, e := entry.state.Write(buf[:n]); e != nil {
+								return e
+							}
+						}
 					}
-					var value string
-					if e.crc != "" {
-						value, err = hashesBCRC(hashesBCRCModels[e.crc], data)
-					} else {
-						value, err = hashesBSpecialChecksum(e.special, data)
+					if err == io.EOF {
+						break
 					}
 					if err != nil {
 						return err
 					}
+				}
+				for _, entry := range selected {
+					var err error
 					if includeNames {
-						if len(e.name) < 25 {
-							_, err = fmt.Fprintf(w, "%s:%s%s\n", e.name, strings.Repeat(" ", 25-len(e.name)), value)
+						if len(entry.name) < 25 {
+							_, err = fmt.Fprintf(w, "%s:%s%s\n", entry.name, strings.Repeat(" ", 25-len(entry.name)), entry.state.String())
 						} else {
-							_, err = fmt.Fprintf(w, "%s:%s\n", e.name, value)
+							_, err = fmt.Fprintf(w, "%s:%s\n", entry.name, entry.state.String())
 						}
 					} else {
-						_, err = fmt.Fprintln(w, value)
+						_, err = fmt.Fprintln(w, entry.state.String())
 					}
 					if err != nil {
 						return err

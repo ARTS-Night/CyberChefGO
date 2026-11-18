@@ -37,7 +37,24 @@ func streamciphersRun(fn func(context.Context, []any, []byte) ([]byte, error)) e
 	}
 }
 func streamciphersReg(r *engine.Registry, name string, ing []engine.Ingredient, fn func(context.Context, []any, []byte) ([]byte, error)) {
-	register(r, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: streamciphersRun(fn)})
+	runner := streamciphersRun(fn)
+	if name == "RC4" || name == "RC4 Drop" {
+		runner = streamciphersRC4Runner(name == "RC4 Drop", runner)
+	}
+	mode := "materialize"
+	if name == "ChaCha" || name == "Salsa20" || name == "XSalsa20" {
+		runner = streamciphersSalsaRunner(name)
+		mode = "stream"
+	}
+	if name == "Rabbit" {
+		runner = streamciphersRabbitRunner()
+		mode = "stream"
+	}
+	if name == "CipherSaber2 Encrypt" || name == "CipherSaber2 Decrypt" {
+		runner = streamciphersSaberRunner(name == "CipherSaber2 Decrypt")
+		mode = "stream"
+	}
+	register(r, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: mode, Ingredients: ing, Runner: runner})
 }
 func streamciphersToggle(name, def string, opts []string) engine.Ingredient {
 	return engine.Ingredient{Name: name, Type: "toggleString", Value: map[string]any{"option": def, "string": ""}, Options: opts}

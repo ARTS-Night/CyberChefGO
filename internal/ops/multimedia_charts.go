@@ -21,7 +21,7 @@ func registerMultimediaCharts(reg *engine.Registry) {
 	}
 	boo := func(n string, v bool) engine.Ingredient { return engine.Ingredient{Name: n, Type: "boolean", Value: v} }
 	ing := []engine.Ingredient{opt("Record delimiter", "Line feed", "Line feed", "CRLF"), opt("Field delimiter", "Space", "Space", "Comma", "Semi-colon", "Colon", "Tab"), boo("Use column headers as labels", true), str("X label", ""), str("Y label", ""), str("Colour", "black"), num("Point radius", 10), boo("Use colour from third column", false)}
-	register(reg, engine.Operation{ID: "Scatter_chart", Name: "Scatter chart", Category: "Multimedia", Description: "Plot numeric pairs as an SVG scatter chart.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: ing, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+	register(reg, engine.Operation{ID: "Scatter_chart", Name: "Scatter chart", Category: "Multimedia", Description: "Plot numeric pairs as an SVG scatter chart.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
 			data, err := io.ReadAll(io.LimitReader(r, 8<<20+1))
 			if err != nil {

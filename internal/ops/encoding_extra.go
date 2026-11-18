@@ -206,9 +206,12 @@ func registerEncodingExtra(reg *engine.Registry) {
 			k, d := kind, decode
 			register(reg, engine.Operation{ID: prefix + "_Base" + kind, Name: name, Category: "Data format", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ingredients, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 				return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-					data, err := io.ReadAll(r)
+					data, err := io.ReadAll(io.LimitReader(r, engine.MaxTextInput+1))
 					if err != nil {
 						return err
+					}
+					if len(data) > engine.MaxTextInput {
+						return fmt.Errorf("input exceeds 8 MiB materialization limit")
 					}
 					out, err := extraConvert(k, d, data, args)
 					if err != nil {

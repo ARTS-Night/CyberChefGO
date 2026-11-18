@@ -181,31 +181,5 @@ func blockciphersRegisterRC2(reg *engine.Registry, dec bool) {
 		action, inFmt, outFmt = "Decrypt", "Hex", "Raw"
 	}
 	name := "RC2 " + action
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "RC2 with ECB or CBC and PKCS padding.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: []engine.Ingredient{blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Input", inFmt, outFmt), blockciphersOption("Output", outFmt, inFmt)}, Runner: blockciphersRunner(func(ctx context.Context, args []any, b []byte) ([]byte, error) {
-		key, e := blockciphersBytes(args, 0, "")
-		if e != nil {
-			return nil, e
-		}
-		c, e := blockciphersNewRC2(key, 128)
-		if e != nil {
-			return nil, e
-		}
-		iv, e := blockciphersBytes(args, 1, "")
-		if e != nil {
-			return nil, e
-		}
-		mode := "CBC"
-		if len(iv) == 0 {
-			mode = "ECB"
-		}
-		b, e = blockciphersInput(b, engine.ArgString(args, 2, inFmt))
-		if e != nil {
-			return nil, e
-		}
-		b, e = blockciphersApply(ctx, c, b, iv, mode, dec, true)
-		if e != nil {
-			return nil, e
-		}
-		return blockciphersOutput(b, engine.ArgString(args, 3, outFmt))
-	})})
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "RC2 with ECB or CBC and PKCS padding.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Input", inFmt, outFmt), blockciphersOption("Output", outFmt, inFmt)}, Runner: blockciphersStreamingRunner(dec, inFmt, outFmt, func(k []byte) (cipher.Block, error) { return blockciphersNewRC2(k, 128) }, true)})
 }

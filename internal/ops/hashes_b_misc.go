@@ -101,7 +101,7 @@ func registerHashesBMACs(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "CMAC", Name: "CMAC", Category: "Hashing",
 		Description: "Cipher-based Message Authentication Code using AES or Triple DES (RFC 4493 / NIST SP 800-38B).",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Key", Type: "toggleString", Value: map[string]any{"option": "Hex", "string": ""}, Options: []string{"Hex", "UTF8", "Latin1", "Base64"}},
 			{Name: "Encryption algorithm", Type: "option", Value: "AES", Options: []string{"AES", "Triple DES"}},
@@ -137,9 +137,12 @@ func registerHashesBMACs(reg *engine.Registry) {
 				return nil, err
 			}
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, engine.MaxOutput))
+				data, err := io.ReadAll(io.LimitReader(r, (64<<20)+1))
 				if err != nil {
 					return err
+				}
+				if len(data) > (64 << 20) {
+					return fmt.Errorf("input exceeds materialization limit (%d bytes)", (64 << 20))
 				}
 				if err := ctx.Err(); err != nil {
 					return err
@@ -221,7 +224,7 @@ func registerHashesBSmall(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Luhn_Checksum", Name: "Luhn Checksum", Category: "Hashing",
 		Description: "Compute a Luhn (mod N) checksum and check digit for the input.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{{Name: "Radix", Type: "number", Value: float64(10)}},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			radix := engine.ArgInt(args, 0, 10)
@@ -250,7 +253,7 @@ func registerHashesBSmall(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Parity_Bit", Name: "Parity Bit", Category: "Hashing",
 		Description: "Add or remove an even/odd parity bit from each block of binary data.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Mode", Type: "option", Value: "Even Parity", Options: []string{"Even Parity", "Odd Parity"}},
 			{Name: "Postion", Type: "option", Value: "Start", Options: []string{"Start", "End"}},
@@ -326,7 +329,7 @@ func registerHashesBSmall(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "MurmurHash3", Name: "MurmurHash3", Category: "Hashing",
 		Description: "MurmurHash3 x86 32-bit hash of the input with an optional seed.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Seed", Type: "number", Value: float64(0)},
 			{Name: "Convert to Signed", Type: "boolean", Value: false},
@@ -347,7 +350,7 @@ func registerHashesBSmall(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "NT_Hash", Name: "NT Hash", Category: "Hashing",
 		Description: "NT/LM password hash: MD4 over the UTF-16LE encoded password.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
@@ -366,7 +369,7 @@ func registerHashesBSmall(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "LM_Hash", Name: "LM Hash", Category: "Hashing",
 		Description: "Legacy LAN Manager password hash (DES over a magic constant).",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
@@ -378,7 +381,7 @@ func registerHashesBSmall(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Analyse_hash", Name: "Analyse hash", Category: "Hashing",
 		Description: "Report the length of a hash and guess which algorithms could have produced it.",
-		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
+		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
@@ -589,7 +592,7 @@ func registerHashesBAllHashes(reg *engine.Registry) {
 	register(reg, engine.Operation{
 		ID: "Generate_all_hashes", Name: "Generate all hashes", Category: "Hashing",
 		Description: "Generate the supported cryptographic hashes and fuzzy hashes for the input.",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Length (bits)", Type: "option", Value: "All", Options: []string{"All", "128", "160", "224", "256", "320", "384", "512"}},
 			{Name: "Include names", Type: "boolean", Value: true},
@@ -598,9 +601,12 @@ func registerHashesBAllHashes(reg *engine.Registry) {
 			length := engine.ArgString(args, 0, "All")
 			includeNames := engine.ArgBool(args, 1, true)
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, engine.MaxOutput))
+				data, err := io.ReadAll(io.LimitReader(r, engine.MaxTextInput+1))
 				if err != nil {
 					return err
+				}
+				if len(data) > engine.MaxTextInput {
+					return fmt.Errorf("input exceeds materialization limit (%d bytes)", engine.MaxTextInput)
 				}
 				for _, item := range hashes {
 					if err := ctx.Err(); err != nil {

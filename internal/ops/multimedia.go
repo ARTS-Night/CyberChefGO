@@ -44,7 +44,7 @@ func registerMultimedia(reg *engine.Registry) {
 			register(reg, engine.Operation{ID: "Render_Image", Name: name, Category: "Multimedia", Supported: true, InputType: "bytes", OutputType: "html", Mode: "materialize", Ingredients: e.args, Runner: finalERunner(name)})
 			continue
 		}
-		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Multimedia", Description: "Process image data.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: e.args,
+		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Multimedia", Description: "Process image data.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: e.args,
 			Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 				return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
 					data, err := io.ReadAll(io.LimitReader(r, 64<<20+1))
