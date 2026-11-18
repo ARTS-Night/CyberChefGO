@@ -23,6 +23,12 @@ func main() {
 	port := flag.Int("port", 8080, "listen port")
 	openBrowserFlag := flag.Bool("open", true, "open the default browser on Windows")
 	flag.Parse()
+	portExplicit := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "port" {
+			portExplicit = true
+		}
+	})
 
 	if !isLoopback(*host) {
 		fmt.Fprintln(os.Stderr, "CyberChefGO listens on loopback only. Use a loopback address such as 127.0.0.1 or localhost.")
@@ -51,6 +57,14 @@ func main() {
 		MaxHeaderBytes:    1 << 16,
 	}
 	listener, err := net.Listen("tcp", httpServer.Addr)
+	if err != nil && !portExplicit {
+		// Default port is busy: let the OS pick a free one so a double-clicked exe still starts.
+		fmt.Fprintf(os.Stderr, "port %d is unavailable (%v); choosing a free port\n", *port, err)
+		listener, err = net.Listen("tcp", net.JoinHostPort(*host, "0"))
+		if err == nil {
+			*port = listener.Addr().(*net.TCPAddr).Port
+		}
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "listen:", err)
 		os.Exit(1)

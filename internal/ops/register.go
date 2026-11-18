@@ -21,6 +21,17 @@ func NewRegistry() *engine.Registry {
 	registerCrypto(reg)
 	registerCompression(reg)
 	registerText(reg)
+	registerHashesExtra(reg)
+	registerEncodingExtra(reg)
+	registerClassicCiphers(reg)
+	registerArithExtra(reg)
+	registerTextExtra(reg)
+	registerOtherExtra(reg)
+	registerMiscExtra(reg)
+	registerSymmetricExtra(reg)
+	registerPubKeyExtra(reg)
+	registerExtractorsExtra(reg)
+	registerForensicsExtra(reg)
 
 	for _, official := range catalog.List() {
 		id := catalog.ID(official.Name)
