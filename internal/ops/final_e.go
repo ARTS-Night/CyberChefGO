@@ -30,16 +30,20 @@ func finalERunner(kind string) engine.Runner {
 			if kind != "Render PDF" {
 				format = engine.ArgString(args, 0, "Raw")
 			}
-			limit := int64(finalEMax)
+			maxBytes := int64(finalEMax)
+			if kind == "Render Image" {
+				maxBytes = 1 << 40 // shortcut: no image size cap by request; memory use follows the input size, upgrade to streaming if needed
+			}
+			limit := maxBytes
 			if format == "Base64" || format == "Hex" {
-				limit = finalEMax*2 + 1024
+				limit = maxBytes*2 + 1024
 			}
 			data, err := io.ReadAll(io.LimitReader(r, limit+1))
 			if err != nil {
 				return err
 			}
 			if int64(len(data)) > limit {
-				return fmt.Errorf("media input exceeds 32 MiB limit")
+				return fmt.Errorf("media input exceeds %d byte limit", limit)
 			}
 			switch format {
 			case "Raw":
@@ -53,8 +57,8 @@ func finalERunner(kind string) engine.Runner {
 			if err != nil {
 				return fmt.Errorf("invalid %s input: %w", format, err)
 			}
-			if len(data) > finalEMax {
-				return fmt.Errorf("media input exceeds 32 MiB limit")
+			if int64(len(data)) > maxBytes {
+				return fmt.Errorf("media input exceeds %d byte limit", maxBytes)
 			}
 			if len(data) == 0 {
 				return nil

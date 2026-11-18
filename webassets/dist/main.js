@@ -8,7 +8,6 @@ const STORAGE = {
 };
 const HEX_DISPLAY_BYTES = 16 * 1024;
 const TEXT_DISPLAY_CHARS = 64 * 1024;
-const MAX_INLINE_HTML = 48 * 1024 * 1024;
 const OP_DROP_TYPE = "application/x-cyberchefgo-op";
 const STEP_DROP_TYPE = "application/x-cyberchefgo-step";
 function byId(id) {
@@ -730,7 +729,7 @@ function showOutput(response) {
     const preview = response.preview || "";
     const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; object-src data:; style-src 'unsafe-inline'">`;
     dom.outputHtml.srcdoc = isHTML && !response.previewTruncated ? csp + preview : "";
-    if (isHTML && response.previewTruncated && response.size <= MAX_INLINE_HTML) {
+    if (isHTML && response.previewTruncated) {
         const gen = state.jobId;
         const id = response.outputId;
         void fetchOutputBlob(id).then(async (blob) => {
@@ -751,8 +750,7 @@ function showOutput(response) {
     const notes = [];
     if (textShown)
         notes.push(`text view shows the first ${TEXT_DISPLAY_CHARS.toLocaleString()} characters (Hex view shows the first ${formatBytes(HEX_DISPLAY_BYTES)})`);
-    const fullHtmlPending = isHTML && response.previewTruncated && response.size <= MAX_INLINE_HTML;
-    if (response.previewTruncated && !fullHtmlPending)
+    if (response.previewTruncated && !isHTML)
         notes.push("server preview is truncated — download for full data");
     dom.outputNotice.textContent = notes.join(" · ");
     dom.outputNotice.hidden = notes.length === 0;
