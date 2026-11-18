@@ -7,6 +7,7 @@ const STORAGE = {
     layout: "cyberchefgo.layout",
 };
 const HEX_DISPLAY_BYTES = 16 * 1024;
+const TEXT_DISPLAY_CHARS = 64 * 1024;
 const OP_DROP_TYPE = "application/x-cyberchefgo-op";
 const STEP_DROP_TYPE = "application/x-cyberchefgo-step";
 function byId(id) {
@@ -316,7 +317,11 @@ function renderOperations() {
     const query = dom.opSearch.value.trim();
     if (query) {
         const results = matchingOperations(query);
+        if (!results.some((op) => op.id === state.selectedOpId)) {
+            state.selectedOpId = results[0]?.id ?? null;
+        }
         dom.categories.append(categorySection(`Search results (${results.length})`, results, true));
+        renderDescription();
         if (results.length === 0) {
             dom.categories.append(el("div", "empty-hint", "No operation matches the search."));
         }
@@ -409,6 +414,7 @@ function addOperation(id, index) {
     }
     clearRecipeError();
     const step = { id: op.id, args: defaultArgs(op) };
+    state.hideArgs = false;
     const at = clamp(index ?? state.steps.length, 0, state.steps.length);
     state.steps.splice(at, 0, step);
     state.selectedStep = at;
@@ -611,6 +617,19 @@ function invalidateBake() {
     state.inflight?.abort();
     state.inflight = null;
 }
+function autoBakePauseReason() {
+    if (!dom.autoBake.checked)
+        return "Auto Bake off — press Bake!";
+    const limit = state.meta?.autoBakeInputLimit ?? 0;
+    if (limit > 0 && currentInputSize() > limit) {
+        return `Auto Bake paused: input exceeds ${formatBytes(limit)}; press Bake!`;
+    }
+    const heavy = state.steps.find((step) => !step.disabled && state.opById.get(step.id)?.mode === "materialize");
+    if (heavy && currentInputSize() > 256 * 1024) {
+        return `Auto Bake paused: ${state.opById.get(heavy.id)?.name ?? heavy.id} requires full input; press Bake!`;
+    }
+    return null;
+}
 function runBake(stopAfter) {
     if (state.bakeTimer !== null) {
         window.clearTimeout(state.bakeTimer);
@@ -637,7 +656,9 @@ function runBake(stopAfter) {
             return;
         }
         showOutput(response);
-        setStatus(stopAfter === undefined ? "Baked" : "Stepped", "ok");
+        const pauseReason = autoBakePauseReason();
+        const done = stopAfter === undefined ? "Baked" : "Stepped";
+        setStatus(pauseReason ? `${done} · ${pauseReason}` : done, pauseReason ? "warn" : "ok");
     })
         .catch((error) => {
         if (jobId !== state.jobId)
@@ -657,18 +678,9 @@ function scheduleBake() {
         window.clearTimeout(state.bakeTimer);
         state.bakeTimer = null;
     }
-    if (!dom.autoBake.checked) {
-        setStatus("Auto Bake off — press Bake!");
-        return;
-    }
-    const limit = state.meta?.autoBakeInputLimit ?? 0;
-    if (limit > 0 && currentInputSize() > limit) {
-        setStatus("入力が大きいため手動 Bake を使用", "warn");
-        return;
-    }
-    const heavy = state.steps.find((step) => !step.disabled && state.opById.get(step.id)?.mode === "materialize");
-    if (heavy && currentInputSize() > 256 * 1024) {
-        setStatus(`Auto Bake paused: ${state.opById.get(heavy.id)?.name ?? heavy.id} requires full input; press Bake!`, "warn");
+    const pauseReason = autoBakePauseReason();
+    if (pauseReason) {
+        setStatus(pauseReason, "warn");
         return;
     }
     setStatus("Waiting to bake…");
@@ -707,9 +719,14 @@ function applyWrap() {
 }
 function showOutput(response) {
     state.latest = response;
-    dom.outputText.textContent = response.preview || "";
-    dom.outputHex.textContent = escapeHexPreview(response.preview || "", HEX_DISPLAY_BYTES);
-    dom.outputNotice.hidden = !response.previewTruncated;
+    const preview = response.preview || "";
+    const textShown = preview.length > TEXT_DISPLAY_CHARS;
+    dom.outputText.textContent = textShown ? preview.slice(0, TEXT_DISPLAY_CHARS) : preview;
+    dom.outputHex.textContent = escapeHexPreview(preview, HEX_DISPLAY_BYTES);
+    dom.outputNotice.textContent = textShown
+        ? `text view shows the first ${TEXT_DISPLAY_CHARS.toLocaleString()} characters — use Hex or download for the rest`
+        : "preview truncated — download for full data";
+    dom.outputNotice.hidden = !(response.previewTruncated || textShown);
     dom.outputError.hidden = true;
     dom.outputError.textContent = "";
     dom.outputSize.textContent = `${formatBytes(response.size)} · ${response.durationMs} ms`;

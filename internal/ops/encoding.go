@@ -262,7 +262,7 @@ func registerEncoding(reg *engine.Registry) {
 		Description: "Converts bytes to hexadecimal with a configurable delimiter.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
-			{Name: "Delimiter", Type: "option", Value: "Space", Options: []string{"Space", "Percent", "Comma", "Semi-colon", "Colon", "Line feed", "CRLF", "0x", "0x with comma", "\\x", "None"}},
+			{Name: "Delimiter", Type: "option", Value: "None", Options: []string{"Space", "Percent", "Comma", "Semi-colon", "Colon", "Line feed", "CRLF", "0x", "0x with comma", "\\x", "None"}},
 			{Name: "Bytes per line", Type: "number", Value: float64(0), Min: floatPtr(0), Hint: "0 = no line breaks"},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
