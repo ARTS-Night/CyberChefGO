@@ -811,10 +811,11 @@ function showOutput(response: BakeResponse): void {
   const textShown = preview.length > TEXT_DISPLAY_CHARS;
   dom.outputText.textContent = textShown ? preview.slice(0, TEXT_DISPLAY_CHARS) : preview;
   dom.outputHex.textContent = escapeHexPreview(preview, HEX_DISPLAY_BYTES);
-  dom.outputNotice.textContent = textShown
-    ? `text view shows the first ${TEXT_DISPLAY_CHARS.toLocaleString()} characters — use Hex or download for the rest`
-    : "preview truncated — download for full data";
-  dom.outputNotice.hidden = !(response.previewTruncated || textShown);
+  const notes: string[] = [];
+  if (textShown) notes.push(`text view shows the first ${TEXT_DISPLAY_CHARS.toLocaleString()} characters (Hex view shows the first ${formatBytes(HEX_DISPLAY_BYTES)})`);
+  if (response.previewTruncated) notes.push("server preview is truncated — download for full data");
+  dom.outputNotice.textContent = notes.join(" · ");
+  dom.outputNotice.hidden = notes.length === 0;
   dom.outputError.hidden = true;
   dom.outputError.textContent = "";
   dom.outputSize.textContent = `${formatBytes(response.size)} · ${response.durationMs} ms`;
