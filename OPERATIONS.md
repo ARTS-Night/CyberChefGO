@@ -656,3 +656,9 @@ node tools/gen_catalog.mjs
 ```
 
 このコマンドは `tools/data/Categories.json` を読み込み、`Favourites` を除外し、重複を除いた操作名とカテゴリを `internal/catalog/official_ops.json` に書き出します。スナップショットを更新した場合は、このコマンドを再実行して本表の「対応状況一覧（全506件）」も更新してください。
+
+## Memory behaviour
+
+MD2, MD4, SHA0, SM3 and HAS-160 process input incrementally, retaining a partial block and fixed-size hash state. The standard streaming hash runners, To/From Hex, To/From Base64 and Gzip also process input incrementally.
+
+This inventory is incomplete. In particular, the symmetric cipher runners in `symmetric_extra.go`, `blockciphers.go` and `streamciphers.go` currently buffer input up to 8 MiB; AES-GCM and algorithms with global dependencies require buffering, but other modes can be made incremental. CRC Checksum and Generate all checksums currently read up to 512 MiB into memory despite their stream declarations. Structured parsers, text operations requiring global rearrangement, and image decoding also buffer; their individual caps and mode declarations have not yet been fully audited. Do not rely on the current operation mode as a complete guarantee of bounded memory.
