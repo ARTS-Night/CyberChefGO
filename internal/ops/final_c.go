@@ -13,20 +13,21 @@ import (
 )
 
 func registerFinalC(reg *engine.Registry) {
+	finalCRegisterQR(reg)
+	finalCRegisterQRParse(reg)
 	cats := []string{"Images", "Video", "Audio", "Documents", "Applications", "Archives", "Miscellaneous"}
 	ing := make([]engine.Ingredient, 0, 9)
 	for i, n := range cats {
 		ing = append(ing, engine.Ingredient{Name: n, Type: "boolean", Value: i != 6})
 	}
 	ing = append(ing, engine.Ingredient{Name: "Ignore failed extractions", Type: "boolean", Value: true}, engine.Ingredient{Name: "Minimum File Size", Type: "number", Value: float64(100)})
-	register(reg, engine.Operation{ID: "Extract_Files", Name: "Extract Files", Category: "Forensics", Description: "Carves PNG, JPEG, BMP, WAV and PDF files with recognizable boundaries into a ZIP archive. Other formats are not supported.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "buffer", Ingredients: ing, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+	register(reg, engine.Operation{ID: "Extract_Files", Name: "Extract Files", Category: "Forensics", Description: "Carves files with recognizable boundaries into a ZIP archive. Supports PNG, JPEG, GIF, BMP, WAV, PDF, ZIP, GZIP, 7z, RAR4/5, ELF, PE, TIFF, MP3, OGG, MP4 and SQLite; some variants are unsupported.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "buffer", Ingredients: ing, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
 			b, e := io.ReadAll(r)
 			if e != nil {
 				return e
 			}
-			var out bytes.Buffer
-			z := zip.NewWriter(&out)
+			z := zip.NewWriter(w)
 			min := engine.ArgInt(args, 8, 100)
 			ignore := engine.ArgBool(args, 7, true)
 			for i := 0; i < len(b); i++ {
@@ -60,11 +61,10 @@ func registerFinalC(reg *engine.Registry) {
 			if e = z.Close(); e != nil {
 				return e
 			}
-			_, e = w.Write(out.Bytes())
-			return e
+			return nil
 		}), nil
 	}})
-	register(reg, engine.Operation{ID: "Extract_Audio_Metadata", Name: "Extract Audio Metadata", Category: "Forensics", Description: "Extracts ID3v1 and basic ID3v2 text tags, FLAC Vorbis comments, and WAV INFO tags as JSON. Other audio metadata is not supported.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "buffer", Ingredients: []engine.Ingredient{{Name: "Filename (optional)", Type: "string", Value: ""}, {Name: "Max embedded text bytes (iXML/axml/etc)", Type: "number", Value: float64(524288)}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+	register(reg, engine.Operation{ID: "Extract_Audio_Metadata", Name: "Extract Audio Metadata", Category: "Forensics", Description: "Extracts basic ID3v1/ID3v2, FLAC and OGG Vorbis/Opus comments, WAV INFO and MP4 text tags as JSON. Other audio metadata is not supported.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "buffer", Ingredients: []engine.Ingredient{{Name: "Filename (optional)", Type: "string", Value: ""}, {Name: "Max embedded text bytes (iXML/axml/etc)", Type: "number", Value: float64(524288)}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
 			b, e := io.ReadAll(r)
 			if e != nil {
@@ -83,6 +83,12 @@ func registerFinalC(reg *engine.Registry) {
 }
 func finalCCarve(b []byte, i int) (string, int, int, bool) {
 	p := b[i:]
+	if ext, cat, end, ok := finalCCarveMore(p); ok {
+		if end > 0 {
+			end += i
+		}
+		return ext, cat, end, true
+	}
 	end := 0
 	switch {
 	case bytes.HasPrefix(p, []byte("\x89PNG\r\n\x1a\n")):
@@ -131,6 +137,9 @@ func finalCCarve(b []byte, i int) (string, int, int, bool) {
 func finalCAudio(b []byte) (map[string]string, string, error) {
 	t := map[string]string{}
 	kind := ""
+	if k, ok, e := finalCAudioExtra(b, t); ok {
+		return t, k, e
+	}
 	trim := func(p []byte) string { return strings.TrimSpace(strings.TrimRight(string(p), "\x00")) }
 	if len(b) >= 128 && string(b[len(b)-128:len(b)-125]) == "TAG" {
 		p := b[len(b)-128:]
