@@ -23,12 +23,12 @@ func registerDataFormatBAMF(reg *engine.Registry) {
 		Options: []string{"AMF0", "AMF3"},
 	}
 	register(reg, engine.Operation{
-		ID: catalog.ID("AMF Decode"), Name: "AMF Decode", Category: "Data format",
+		Supported: true, ID: catalog.ID("AMF Decode"), Name: "AMF Decode", Category: "Data format",
 		InputType: "ArrayBuffer", OutputType: "JSON", Ingredients: []engine.Ingredient{formatOption},
 		Runner: dataformat_bAMFDecode,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("AMF Encode"), Name: "AMF Encode", Category: "Data format",
+		Supported: true, ID: catalog.ID("AMF Encode"), Name: "AMF Encode", Category: "Data format",
 		InputType: "JSON", OutputType: "ArrayBuffer", Ingredients: []engine.Ingredient{formatOption},
 		Runner: dataformat_bAMFEncode,
 	})

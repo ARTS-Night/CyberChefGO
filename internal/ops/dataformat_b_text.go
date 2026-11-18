@@ -19,41 +19,42 @@ import (
 func registerDataFormatBText(reg *engine.Registry) {
 	charsetNames := dataformat_bCharsetNames()
 	register(reg, engine.Operation{
-		ID: catalog.ID("Decode text"), Name: "Decode text", Category: "Data format",
+		Supported: true, ID: catalog.ID("Decode text"), Name: "Decode text", Category: "Data format",
 		InputType: "ArrayBuffer", OutputType: "string",
 		Ingredients: []engine.Ingredient{{Name: "Encoding", Type: "option", Value: charsetNames[0], Options: charsetNames}},
 		Runner:      dataformat_bDecodeText,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Encode text"), Name: "Encode text", Category: "Data format",
+		Supported: true, ID: catalog.ID("Encode text"), Name: "Encode text", Category: "Data format",
 		InputType: "string", OutputType: "ArrayBuffer",
 		Ingredients: []engine.Ingredient{{Name: "Encoding", Type: "option", Value: charsetNames[0], Options: charsetNames}},
 		Runner:      dataformat_bEncodeText,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Text Encoding Brute Force"), Name: "Text Encoding Brute Force", Category: "Data format",
+		Supported: true, ID: catalog.ID("Text Encoding Brute Force"), Name: "Text Encoding Brute Force", Category: "Data format",
 		InputType: "string", OutputType: "json",
 		Ingredients: []engine.Ingredient{{Name: "Mode", Type: "option", Value: "Encode", Options: []string{"Encode", "Decode"}}},
 		Runner:      dataformat_bTextEncodingBruteForce,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Normalise Unicode"), Name: "Normalise Unicode", Category: "Data format",
-		InputType: "string", OutputType: "string",
+		Supported: true, ID: catalog.ID("Normalise Unicode"), Name: "Normalise Unicode", Category: "Data format",
+		Description: "Normalises a limited selection of Latin, Greek and compatibility characters.",
+		InputType:   "string", OutputType: "string",
 		Ingredients: []engine.Ingredient{{Name: "Normal Form", Type: "option", Value: "NFD", Options: []string{"NFD", "NFC", "NFKD", "NFKC"}}},
 		Runner:      dataformat_bNormaliseUnicode,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("MIME Decoding"), Name: "MIME Decoding", Category: "Data format",
+		Supported: true, ID: catalog.ID("MIME Decoding"), Name: "MIME Decoding", Category: "Data format",
 		InputType: "byteArray", OutputType: "string",
 		Runner: dataformat_bMIMEDecoding,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Caret/M-decode"), Name: "Caret/M-decode", Category: "Data format",
+		Supported: true, ID: catalog.ID("Caret/M-decode"), Name: "Caret/M-decode", Category: "Data format",
 		InputType: "string", OutputType: "byteArray",
 		Runner: dataformat_bCaretMDecode,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Text-Integer Conversion"), Name: "Text-Integer Conversion", Category: "Data format",
+		Supported: true, ID: catalog.ID("Text-Integer Conversion"), Name: "Text-Integer Conversion", Category: "Data format",
 		InputType: "string", OutputType: "string",
 		Ingredients: []engine.Ingredient{{Name: "Output format", Type: "option", Value: "String", Options: []string{"String", "Decimal", "Hexadecimal"}}},
 		Runner:      dataformat_bTextIntegerConversion,
@@ -264,7 +265,7 @@ func dataformat_bCaretMDecode(ctx context.Context, args []any, in *engine.Stream
 			case 'm': // "M-"
 				prev = 0
 				if cur == '^' {
-					prev = '^'
+					prev = 'c'
 				} else if cur >= 32 && cur <= 126 {
 					out = append(out, cur+128)
 				} else {
