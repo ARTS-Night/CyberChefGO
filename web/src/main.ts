@@ -90,6 +90,8 @@ const dom = {
   maximizeOutput: byId<HTMLButtonElement>("maximize-output"),
   outputModeText: byId<HTMLButtonElement>("output-mode-text"),
   outputModeHex: byId<HTMLButtonElement>("output-mode-hex"),
+  outputModeHtml: byId<HTMLButtonElement>("output-mode-html"),
+  outputHtml: byId<HTMLIFrameElement>("output-html"),
   outputSize: byId("output-size"),
   outputStatus: byId("output-status"),
   outputText: byId("output-text"),
@@ -114,7 +116,7 @@ const dom = {
   aboutBody: byId("about-body"),
 };
 
-type ViewMode = "text" | "hex";
+type ViewMode = "text" | "hex" | "html";
 
 interface Layout {
   ops: number;
@@ -789,12 +791,14 @@ function renderInputHex(): void {
 function applyViewModes(): void {
   dom.inputText.hidden = state.inputMode === "hex";
   dom.inputHex.hidden = state.inputMode !== "hex";
-  dom.outputText.hidden = state.outputMode === "hex";
+  dom.outputText.hidden = state.outputMode !== "text";
+  dom.outputHtml.hidden = state.outputMode !== "html" || !!state.latest?.previewTruncated;
   dom.outputHex.hidden = state.outputMode !== "hex";
   dom.inputModeText.classList.toggle("active", state.inputMode === "text");
   dom.inputModeHex.classList.toggle("active", state.inputMode === "hex");
   dom.outputModeText.classList.toggle("active", state.outputMode === "text");
   dom.outputModeHex.classList.toggle("active", state.outputMode === "hex");
+  dom.outputModeHtml.classList.toggle("active", state.outputMode === "html");
   if (state.inputMode === "hex") renderInputHex();
 }
 
@@ -806,7 +810,13 @@ function applyWrap(): void {
 function showOutput(response: BakeResponse): void {
   state.latest = response;
   // Huge single-run text (e.g. thousands of U+FFFD) crashes the renderer's layout, so the text view is capped.
+  const last = state.steps.slice(0, response.stoppedAt).filter((step) => !step.disabled).pop();
+  const isHTML = !!last && state.opById.get(last.id)?.outputType.toLowerCase() === "html";
+  dom.outputModeHtml.hidden = !isHTML;
+  state.outputMode = isHTML ? "html" : "text";
   const preview = response.preview || "";
+  dom.outputHtml.srcdoc = isHTML && !response.previewTruncated
+    ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; object-src data:; style-src 'unsafe-inline'">${preview}` : "";
   const textShown = preview.length > TEXT_DISPLAY_CHARS;
   dom.outputText.textContent = textShown ? preview.slice(0, TEXT_DISPLAY_CHARS) : preview;
   dom.outputHex.textContent = escapeHexPreview(preview, HEX_DISPLAY_BYTES);
@@ -929,6 +939,10 @@ function wireIO(): void {
   });
   dom.outputModeText.addEventListener("click", () => {
     state.outputMode = "text";
+    applyViewModes();
+  });
+  dom.outputModeHtml.addEventListener("click", () => {
+    state.outputMode = "html";
     applyViewModes();
   });
   dom.outputModeHex.addEventListener("click", () => {
