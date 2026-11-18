@@ -204,49 +204,17 @@ func registerHashesA(reg *engine.Registry) {
 	})
 
 	register(reg, engine.Operation{
-		ID: "Snefru", Name: "Snefru", Category: "Hashing",
-		Description: "Snefru digest with 32-480 bit output (in 32-bit steps) and 2, 4 or 8 rounds.",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
-		Ingredients: []engine.Ingredient{
-			{Name: "Size", Type: "number", Value: float64(128), Min: floatPtr(32), Max: floatPtr(480), Hint: "Multiple of 32"},
-			{Name: "Rounds", Type: "option", Value: "8", Options: []string{"8", "4", "2"}},
-		},
-		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
-			size := engine.ArgInt(args, 0, 128)
-			rounds, err := strconv.Atoi(engine.ArgString(args, 1, "8"))
-			if err != nil {
-				return nil, fmt.Errorf("invalid Snefru rounds")
-			}
-			if size < 32 || size > 480 || size%32 != 0 {
-				return nil, fmt.Errorf("Snefru size must be a multiple of 32 between 32 and 480")
-			}
-			if rounds != 2 && rounds != 4 && rounds != 8 {
-				return nil, fmt.Errorf("Snefru rounds must be 2, 4 or 8")
-			}
-			return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesASnefru(size, rounds) }, "Hex")
-		},
-	})
-
-	register(reg, engine.Operation{
 		ID: "GOST_Hash", Name: "GOST Hash", Category: "Hashing",
-		Description: "GOST R 34.11-94 hash with selectable S-box, or GOST R 34.11-2012 (Streebog) with 256/512-bit output.",
+		Description: "GOST R 34.11-94 hash with selectable S-box.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
-			{Name: "Algorithm", Type: "argSelector", Value: "GOST 28147 (1994)", Options: []string{"GOST 28147 (1994)", "GOST R 34.11 (Streebog, 2012)"}},
+			{Name: "Algorithm", Type: "argSelector", Value: "GOST 28147 (1994)", Options: []string{"GOST 28147 (1994)"}},
 			{Name: "Digest length", Type: "option", Value: "256", Options: []string{"256", "512"}},
 			{Name: "sBox", Type: "option", Value: "E-TEST", Options: []string{"E-TEST", "E-A", "E-B", "E-C", "E-D", "E-SC", "E-Z", "D-TEST", "D-A", "D-SC"}},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 			algorithm := engine.ArgString(args, 0, "GOST 28147 (1994)")
-			length := engine.ArgString(args, 1, "256")
 			sBox := strings.ToUpper(engine.ArgString(args, 2, "E-TEST"))
-			if algorithm == "GOST R 34.11 (Streebog, 2012)" || algorithm == "2012" {
-				bits, err := strconv.Atoi(length)
-				if err != nil || bits != 256 && bits != 512 {
-					return nil, fmt.Errorf("invalid GOST digest length")
-				}
-				return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesAStreebog(bits) }, "Hex")
-			}
 			if algorithm != "GOST 28147 (1994)" && algorithm != "1994" {
 				return nil, fmt.Errorf("unsupported GOST algorithm %q", algorithm)
 			}
@@ -255,22 +223,6 @@ func registerHashesA(reg *engine.Registry) {
 				return nil, fmt.Errorf("unknown GOST S-box %q", sBox)
 			}
 			return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesAGOST94(&box) }, "Hex")
-		},
-	})
-
-	register(reg, engine.Operation{
-		ID: "Streebog", Name: "Streebog", Category: "Hashing",
-		Description: "GOST R 34.11-2012 (Streebog) digest with 256 or 512-bit output.",
-		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
-		Ingredients: []engine.Ingredient{
-			{Name: "Digest length", Type: "option", Value: "256", Options: []string{"256", "512"}},
-		},
-		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
-			bits, err := strconv.Atoi(engine.ArgString(args, 0, "256"))
-			if err != nil || bits != 256 && bits != 512 {
-				return nil, fmt.Errorf("invalid Streebog digest length")
-			}
-			return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesAStreebog(bits) }, "Hex")
 		},
 	})
 
