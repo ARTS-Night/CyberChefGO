@@ -29,6 +29,7 @@ const STORAGE = {
 
 const HEX_DISPLAY_BYTES = 16 * 1024;
 const TEXT_DISPLAY_CHARS = 64 * 1024;
+const MAX_INLINE_HTML = 48 * 1024 * 1024; // full rendered HTML (e.g. Render Image) is shown inline up to this size
 const OP_DROP_TYPE = "application/x-cyberchefgo-op";
 const STEP_DROP_TYPE = "application/x-cyberchefgo-step";
 
@@ -792,7 +793,7 @@ function applyViewModes(): void {
   dom.inputText.hidden = state.inputMode === "hex";
   dom.inputHex.hidden = state.inputMode !== "hex";
   dom.outputText.hidden = state.outputMode !== "text";
-  dom.outputHtml.hidden = state.outputMode !== "html" || !!state.latest?.previewTruncated;
+  dom.outputHtml.hidden = state.outputMode !== "html" || (!!state.latest?.previewTruncated && !dom.outputHtml.srcdoc);
   dom.outputHex.hidden = state.outputMode !== "hex";
   dom.inputModeText.classList.toggle("active", state.inputMode === "text");
   dom.inputModeHex.classList.toggle("active", state.inputMode === "hex");
@@ -810,19 +811,36 @@ function applyWrap(): void {
 function showOutput(response: BakeResponse): void {
   state.latest = response;
   // Huge single-run text (e.g. thousands of U+FFFD) crashes the renderer's layout, so the text view is capped.
-  const last = state.steps.slice(0, response.stoppedAt).filter((step) => !step.disabled).pop();
+  // stoppedAt is 0 for a full run (no Step breakpoint), so the last enabled step is taken from all steps then.
+  const ran = response.stoppedAt > 0 ? state.steps.slice(0, response.stoppedAt) : state.steps;
+  const last = ran.filter((step) => !step.disabled).pop();
   const isHTML = !!last && state.opById.get(last.id)?.outputType.toLowerCase() === "html";
   dom.outputModeHtml.hidden = !isHTML;
   state.outputMode = isHTML ? "html" : "text";
   const preview = response.preview || "";
-  dom.outputHtml.srcdoc = isHTML && !response.previewTruncated
-    ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; object-src data:; style-src 'unsafe-inline'">${preview}` : "";
+  const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; object-src data:; style-src 'unsafe-inline'">`;
+  dom.outputHtml.srcdoc = isHTML && !response.previewTruncated ? csp + preview : "";
+  // A rendered image is larger than the server preview, so fetch the full HTML once, only if this result is still current.
+  if (isHTML && response.previewTruncated && response.size <= MAX_INLINE_HTML) {
+    const gen = state.jobId;
+    const id = response.outputId;
+    void fetchOutputBlob(id).then(async (blob) => {
+      if (state.jobId !== gen || state.latest?.outputId !== id) return;
+      dom.outputHtml.srcdoc = csp + (await blob.text());
+      applyViewModes();
+    }).catch(() => {
+      if (state.latest?.outputId !== id) return;
+      dom.outputNotice.textContent = "server preview is truncated — download for full data";
+      dom.outputNotice.hidden = false;
+    });
+  }
   const textShown = preview.length > TEXT_DISPLAY_CHARS;
   dom.outputText.textContent = textShown ? preview.slice(0, TEXT_DISPLAY_CHARS) : preview;
   dom.outputHex.textContent = escapeHexPreview(preview, HEX_DISPLAY_BYTES);
   const notes: string[] = [];
   if (textShown) notes.push(`text view shows the first ${TEXT_DISPLAY_CHARS.toLocaleString()} characters (Hex view shows the first ${formatBytes(HEX_DISPLAY_BYTES)})`);
-  if (response.previewTruncated) notes.push("server preview is truncated — download for full data");
+  const fullHtmlPending = isHTML && response.previewTruncated && response.size <= MAX_INLINE_HTML;
+  if (response.previewTruncated && !fullHtmlPending) notes.push("server preview is truncated — download for full data");
   dom.outputNotice.textContent = notes.join(" · ");
   dom.outputNotice.hidden = notes.length === 0;
   dom.outputError.hidden = true;
