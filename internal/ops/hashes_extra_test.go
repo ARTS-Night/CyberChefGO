@@ -14,13 +14,13 @@ func TestHashesExtraVectors(t *testing.T) {
 		id, input, want string
 		args            []any
 	}{
-		{"Adler32Checksum", "Wikipedia", "11e60398", nil},
-		{"Fletcher8Checksum", "abc", "19", nil},
-		{"Fletcher16Checksum", "abc", "4c27", nil},
-		{"Fletcher32Checksum", "abc", "c52562c4", nil},
-		{"Fletcher64Checksum", "abc", "0063626100636261", nil},
-		{"TCPIPChecksum", "123456789", "f62a", nil},
-		{"XORChecksum", "123456789", "3d04040c", nil},
+		{"Adler-32_Checksum", "Wikipedia", "11e60398", nil},
+		{"Fletcher-8_Checksum", "abc", "19", nil},
+		{"Fletcher-16_Checksum", "abc", "4c27", nil},
+		{"Fletcher-32_Checksum", "abc", "c52562c4", nil},
+		{"Fletcher-64_Checksum", "abc", "0063626100636261", nil},
+		{"TCP/IP_Checksum", "123456789", "f62a", nil},
+		{"XOR_Checksum", "123456789", "3d04040c", nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.id, func(t *testing.T) {
