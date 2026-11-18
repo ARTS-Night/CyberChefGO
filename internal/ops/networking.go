@@ -42,6 +42,7 @@ func networkingBool(name string, v bool) engine.Ingredient {
 	return engine.Ingredient{Name: name, Type: "boolean", Value: v}
 }
 func registerNetworking(reg *engine.Registry) {
+	registerNetworkingMore(reg)
 	networkingOp(reg, "Parse UDP", []engine.Ingredient{networkingOption("Input format", "Hex", "Raw")}, networkingUDP)
 	networkingOp(reg, "Parse URI", nil, networkingURI)
 	networkingOp(reg, "Format MAC addresses", []engine.Ingredient{networkingOption("Output case", "Both", "Upper only", "Lower only"), networkingBool("No delimiter", true), networkingBool("Dash delimiter", true), networkingBool("Colon delimiter", true), networkingBool("Cisco style", false), networkingBool("IPv6 interface ID", false)}, networkingMAC)
