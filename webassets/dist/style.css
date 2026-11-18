@@ -405,3 +405,6 @@ body { font:14px/1.4 var(--font); }
 .io-body { background:white; } textarea#input-text,pre#output-text,pre.hex-view { padding:8px; font-size:13px; }.io-status { height:21px; flex:0 0 21px; border-top:1px solid #ddd; display:flex; justify-content:space-between; padding:2px 7px; color:#555; font:10px/16px var(--mono); background:#fafafa; }.dialog-head { background:#fafafa; color:#333; border-bottom:1px solid #ddd; }.dialog-head .btn { background:transparent; color:#333; border:0; }
 
 [hidden] { display:none !important; }
+
+#output-status { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; flex:1; margin-right:8px; }
+#output-status[data-kind="warn"], #output-status[data-kind="error"] { color:#a04a00; }

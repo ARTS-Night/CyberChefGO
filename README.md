@@ -65,7 +65,7 @@ Temporary files are written under a private `os.TempDir()/cyberchefgo-*` directo
 
 ## UI workflow
 
-1. Search or browse operations in the left column, then click or drag one into the recipe.
+1. Search or browse operations in the left column, then double-click or drag one into the recipe. Press Enter in the search box to add the selected or first result.
 2. Enable/disable, duplicate, reorder, or breakpoint steps in the middle column.
 3. Type input or load/drop a file in the upper-right pane.
 4. Press **Bake!**, enable **Auto Bake**, or use **Step** to stop after a selected operation.
@@ -116,7 +116,7 @@ Example response fields:
 
 For a file source, upload it first, then use `{"kind":"file","id":"<upload id>"}`. Only a bounded preview is returned by `/api/bake`; always use `/api/output/{id}` for the complete bytes.
 
-Only one bake runs at a time. Reusing a `jobId` cancels the previous job, which is how Auto Bake replaces stale work. Bakes are capped at 60 seconds.
+Only one bake runs at a time. The frontend aborts obsolete requests immediately and ignores responses from older generations. Bakes are capped at 60 seconds.
 
 ## Memory design
 
@@ -124,7 +124,7 @@ Only one bake runs at a time. Reusing a `jobId` cancels the previous job, which 
 - `PipeTransform` adds a 32 KiB buffered writer so byte-at-a-time operations do not create one blocking pipe handoff per byte.
 - Output is always spooled to a temporary file. The browser receives only a preview (default 256 KiB, maximum 1 MiB).
 - Find/Replace and regex operation semantics require whole-input processing; those operations materialize to a temporary file and are capped at 32 MiB.
-- Auto Bake is debounced and disabled by the frontend above 4 MiB of text input.
+- Auto Bake uses a 300 ms debounce and pauses above the server-provided 4 MiB input limit. For enabled materializing operations it pauses above 256 KiB; the output status explains why and manual Bake remains available.
 
 ### Measured results
 

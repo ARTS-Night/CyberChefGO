@@ -64,6 +64,7 @@ const dom = {
     outputModeText: byId("output-mode-text"),
     outputModeHex: byId("output-mode-hex"),
     outputSize: byId("output-size"),
+    outputStatus: byId("output-status"),
     outputText: byId("output-text"),
     outputHex: byId("output-hex"),
     outputNotice: byId("output-notice"),
@@ -137,6 +138,8 @@ function clamp(value, low, high) {
 function setStatus(message, kind = "normal") {
     dom.headerStatus.textContent = message;
     dom.bakeStatus.textContent = message;
+    dom.outputStatus.textContent = message;
+    dom.outputStatus.dataset.kind = kind;
     dom.headerStatus.classList.toggle("bad-error", kind === "error");
     dom.headerStatus.classList.toggle("bad-warn", kind === "warn");
     dom.headerStatus.classList.toggle("bad-ok", kind === "ok");
@@ -209,11 +212,15 @@ function matchingOperations(query) {
         .sort((a, b) => {
         const rank = (op) => {
             const name = op.name.toLowerCase();
-            if (name.includes(nameQuery))
+            if (name === nameQuery)
                 return 0;
-            if (tokens.some((token) => name.includes(token)))
+            if (name.startsWith(nameQuery))
                 return 1;
-            return 2;
+            if (name.includes(nameQuery))
+                return 2;
+            if (tokens.some((token) => name.includes(token)))
+                return 3;
+            return 4;
         };
         return rank(a) - rank(b) || a.name.localeCompare(b.name);
     });
@@ -599,11 +606,17 @@ function validateSteps() {
     }
     return null;
 }
+function invalidateBake() {
+    state.jobId++;
+    state.inflight?.abort();
+    state.inflight = null;
+}
 function runBake(stopAfter) {
     if (state.bakeTimer !== null) {
         window.clearTimeout(state.bakeTimer);
         state.bakeTimer = null;
     }
+    invalidateBake();
     const problem = validateSteps();
     if (problem) {
         showRecipeError(problem);
@@ -612,7 +625,6 @@ function runBake(stopAfter) {
     clearRecipeError();
     const request = buildRequest(stopAfter);
     const controller = new AbortController();
-    state.inflight?.abort();
     state.inflight = controller;
     const jobId = state.jobId;
     setStatus(stopAfter === undefined ? "Baking…" : "Stepping…");
@@ -640,6 +652,7 @@ function runBake(stopAfter) {
     });
 }
 function scheduleBake() {
+    invalidateBake();
     if (state.bakeTimer !== null) {
         window.clearTimeout(state.bakeTimer);
         state.bakeTimer = null;
@@ -653,6 +666,12 @@ function scheduleBake() {
         setStatus("入力が大きいため手動 Bake を使用", "warn");
         return;
     }
+    const heavy = state.steps.find((step) => !step.disabled && state.opById.get(step.id)?.mode === "materialize");
+    if (heavy && currentInputSize() > 256 * 1024) {
+        setStatus(`Auto Bake paused: ${state.opById.get(heavy.id)?.name ?? heavy.id} requires full input; press Bake!`, "warn");
+        return;
+    }
+    setStatus("Waiting to bake…");
     state.bakeTimer = window.setTimeout(() => {
         state.bakeTimer = null;
         runBake();
@@ -717,6 +736,12 @@ function clearInput() {
     scheduleBake();
 }
 async function loadFile(file) {
+    invalidateBake();
+    if (state.bakeTimer !== null) {
+        window.clearTimeout(state.bakeTimer);
+        state.bakeTimer = null;
+    }
+    setStatus("Uploading…");
     const token = ++state.fileLoadToken;
     const max = state.meta?.maxUploadBytes ?? 268435456;
     if (file.size > max) {
@@ -972,9 +997,12 @@ function wireRecipeStorage() {
         state.autoBake = dom.autoBake.checked;
         if (state.autoBake)
             scheduleBake();
-        else if (state.bakeTimer !== null) {
-            window.clearTimeout(state.bakeTimer);
-            state.bakeTimer = null;
+        else {
+            invalidateBake();
+            if (state.bakeTimer !== null) {
+                window.clearTimeout(state.bakeTimer);
+                state.bakeTimer = null;
+            }
             setStatus("Auto Bake off — press Bake!");
         }
     });
@@ -1008,7 +1036,19 @@ function wireOptions() {
         state.wordWrap = dom.optWrap.checked;
         applyWrap();
     });
-    dom.opSearch.addEventListener("input", renderOperations);
+    dom.opSearch.addEventListener("input", () => {
+        state.selectedOpId = null;
+        renderOperations();
+    });
+    dom.opSearch.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || !dom.opSearch.value.trim())
+            return;
+        event.preventDefault();
+        const results = matchingOperations(dom.opSearch.value.trim());
+        const selected = results.find((op) => op.id === state.selectedOpId) ?? results[0];
+        if (selected)
+            addOperation(selected.id);
+    });
     dom.searchClear.addEventListener("click", () => {
         dom.opSearch.value = "";
         renderOperations();
