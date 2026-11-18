@@ -30,46 +30,36 @@ On Windows, double-click `cyberchefgo-windows-amd64.exe` or run it from a termin
 
 リポジトリのルートで実行してください。必要なのは **Go 1.23以上** です。ビルド済みのフロントエンドは `webassets/dist` に含まれているため、通常のビルドにはNode.jsは不要です。
 
-Windows（PowerShell、Windows向け）：
+ビルドスクリプトを引数なしで実行すると、WindowsかLinuxを選べます。成果物は `dist/` に作成されます。
+
+Windows（PowerShell）：
 
 ```powershell
-go build -o cyberchefgo.exe ./cmd/cyberchefgo
-.\cyberchefgo.exe -host 127.0.0.1 -port 8080
+.\build.ps1                 # 対話形式で選択
+.\build.ps1 windows         # dist/cyberchefgo-windows-amd64.exe
+.\build.ps1 linux           # dist/cyberchefgo-linux-amd64
+.\build.ps1 linux arm64     # dist/cyberchefgo-linux-arm64
 ```
 
-Linux（シェル、Linux向け）：
+Linux（シェル）：
 
 ```sh
-go build -o cyberchefgo ./cmd/cyberchefgo
-./cyberchefgo -host 127.0.0.1 -port 8080
+./build.sh                  # 対話形式で選択
+./build.sh linux            # dist/cyberchefgo-linux-amd64
+./build.sh windows          # dist/cyberchefgo-windows-amd64.exe
+./build.sh linux arm64      # dist/cyberchefgo-linux-arm64
+```
+
+スクリプトはターゲットに応じて `GOOS`、`GOARCH`、`CGO_ENABLED=0` を設定し、単体バイナリをビルドします。既定のCPUアーキテクチャは `amd64`、選択肢は `amd64` と `arm64` です。異なるOS向けのクロスコンパイルも可能です。Windows PowerShellの実行ポリシーでスクリプトがブロックされる場合は、`powershell -ExecutionPolicy Bypass -File .\build.ps1 windows` のように実行してください。
+
+生成したWindowsの `.exe` をWindows上で起動するか、LinuxバイナリをLinuxへコピーして実行してください。
+
+```sh
+chmod +x dist/cyberchefgo-linux-amd64
+./dist/cyberchefgo-linux-amd64 -host 127.0.0.1 -port 8080
 ```
 
 表示されたURL（通常は `http://127.0.0.1:8080`）をブラウザで開いてください。Windowsでは既定でブラウザを自動起動します。Linuxでは自動起動しません。
-
-#### WindowsからLinux向けにクロスコンパイル
-
-以下はWindows PowerShellから **Linux x86-64（amd64）** 用の単体バイナリを作る例です。生成したファイルをLinuxへコピーして実行してください。PowerShellの環境変数は現在のセッションに残るため、最後に削除します。
-
-```powershell
-$env:CGO_ENABLED = "0"
-$env:GOOS = "linux"
-$env:GOARCH = "amd64"
-go build -trimpath -ldflags="-s -w" -o cyberchefgo-linux-amd64 ./cmd/cyberchefgo
-Remove-Item Env:CGO_ENABLED, Env:GOOS, Env:GOARCH
-```
-
-Linux側では、必要に応じて実行権限を付けてから起動します。
-
-```sh
-chmod +x cyberchefgo-linux-amd64
-./cyberchefgo-linux-amd64 -host 127.0.0.1 -port 8080
-```
-
-ARM64 Linuxの場合は、ビルド時に `GOARCH` を `arm64` に変更してください。LinuxからWindows向けにクロスコンパイルする場合は、次のように実行できます。
-
-```sh
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o cyberchefgo-windows-amd64.exe ./cmd/cyberchefgo
-```
 
 #### フロントエンドを変更した場合
 
@@ -84,7 +74,7 @@ npm run build     # refreshes ../webassets/dist
 cd ..
 ```
 
-その後、上記の対象OS向け `go build` を実行してください。
+その後、上記のビルドスクリプトを実行してください。
 
 Flags:
 
