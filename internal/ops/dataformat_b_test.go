@@ -16,12 +16,12 @@ func TestDataFormatBKnownAnswers(t *testing.T) {
 		want  string
 	}{
 		// Structured formats
-		{"AMF Decode", "0481", []engine.Step{
+		{"AMF Decode", "0401", []engine.Step{
 			step("From_Hex", "Auto"), step("AMF_Decode", "AMF3"),
 		}, "1"},
 		{"AMF Encode", "1", []engine.Step{
 			step("AMF_Encode", "AMF3"), step("To_Hex", "Space", float64(0)),
-		}, "04 81"},
+		}, "04 01"},
 		{"CBOR Encode", `{"b":2,"a":1}`, []engine.Step{
 			step("CBOR_Encode"), step("To_Hex", "Space", float64(0)),
 		}, "a2 61 61 01 61 62 02"},
@@ -48,8 +48,8 @@ func TestDataFormatBKnownAnswers(t *testing.T) {
 		}, "{\n    \"a\": 1\n}"},
 		{"Rison Encode", `{"b":2,"a":[true,null]}`, []engine.Step{
 			step("Rison_Encode"),
-		}, "(a:!(t,!n),b:2)"},
-		{"Rison Decode", "(a:!(t,!n),b:2)", []engine.Step{
+		}, "(a:!(!t,!n),b:2)"},
+		{"Rison Decode", "(a:!(!t,!n),b:2)", []engine.Step{
 			step("Rison_Decode"),
 		}, "{\n    \"a\": [\n        true,\n        null\n    ],\n    \"b\": 2\n}"},
 
@@ -65,7 +65,7 @@ func TestDataFormatBKnownAnswers(t *testing.T) {
 		}, "-----BEGIN CERTIFICATE-----\r\nMAMCAQE=\r\n-----END CERTIFICATE-----\r\n"},
 		{"Parse TLV", "010341424302015a", []engine.Step{
 			step("From_Hex", "Auto"), step("Parse_TLV", float64(1), float64(1), false),
-		}, "[\n    {\n        \"key\": [1],\n        \"length\": 3,\n        \"value\": [65,66,67]\n    },\n    {\n        \"key\": [2],\n        \"length\": 1,\n        \"value\": [90]\n    }\n]"},
+		}, "[\n    {\n        \"key\": [\n            1\n        ],\n        \"length\": 3,\n        \"value\": [\n            65,\n            66,\n            67\n        ]\n    },\n    {\n        \"key\": [\n            2\n        ],\n        \"length\": 1,\n        \"value\": [\n            90\n        ]\n    }\n]"},
 		{"Change IP format", "172.20.23.54", []engine.Step{
 			step("Change_IP_format", "Dotted Decimal", "Hex"),
 		}, "ac141736"},
@@ -80,12 +80,16 @@ func TestDataFormatBKnownAnswers(t *testing.T) {
 		{"Decode text", "636166e9", []engine.Step{
 			step("From_Hex", "Auto"), step("Decode_text", "Windows-1252 Latin (1252)"),
 		}, "café"},
+		{"EBCDIC encode", "hello", []engine.Step{step("Encode_text", "IBM EBCDIC International (500)"), step("To_Hex", "Space", float64(0))}, "88 85 93 93 96"},
+		{"EBCDIC decode", "8885939396", []engine.Step{step("From_Hex", "Auto"), step("Decode_text", "IBM EBCDIC International (500)")}, "hello"},
+		{"Unicode compatibility decomposition", "\u00c7\u0043\u0327\u2160", []engine.Step{step("Normalise_Unicode", "NFKD")}, "C\u0327C\u0327I"},
+		{"Unicode compatibility composition", "\u00c7\u0043\u0327\u2160", []engine.Step{step("Normalise_Unicode", "NFKC")}, "\u00c7\u00c7I"},
 		{"Normalise Unicode", "é", []engine.Step{
 			step("Normalise_Unicode", "NFD"),
 		}, "e\u0301"},
 		{"MIME Decoding", "=?UTF-8?Q?Hello=20=C3=A9?= world", []engine.Step{
 			step("MIME_Decoding"),
-		}, "Helloé world"},
+		}, "Hello é world"},
 		{"Caret/M-decode", "Hi^Mthere M-^]", []engine.Step{
 			step("Caret/M-decode"), step("To_Hex", "Space", float64(0)),
 		}, "48 69 0d 74 68 65 72 65 20 9d"},

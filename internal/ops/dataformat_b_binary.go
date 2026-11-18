@@ -19,17 +19,17 @@ import (
 
 func registerDataFormatBBinary(reg *engine.Registry) {
 	register(reg, engine.Operation{
-		ID: catalog.ID("PEM to Hex"), Name: "PEM to Hex", Category: "Data format",
+		Supported: true, ID: catalog.ID("PEM to Hex"), Name: "PEM to Hex", Category: "Data format",
 		InputType: "string", OutputType: "string", Runner: dataformat_bPEMToHex,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Hex to PEM"), Name: "Hex to PEM", Category: "Data format",
+		Supported: true, ID: catalog.ID("Hex to PEM"), Name: "Hex to PEM", Category: "Data format",
 		InputType: "string", OutputType: "string",
 		Ingredients: []engine.Ingredient{{Name: "Header string", Type: "string", Value: "CERTIFICATE"}},
 		Runner:      dataformat_bHexToPEM,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Parse TLV"), Name: "Parse TLV", Category: "Data format",
+		Supported: true, ID: catalog.ID("Parse TLV"), Name: "Parse TLV", Category: "Data format",
 		InputType: "ArrayBuffer", OutputType: "JSON",
 		Ingredients: []engine.Ingredient{
 			{Name: "Type/Key size", Type: "number", Value: 1},
@@ -39,7 +39,7 @@ func registerDataFormatBBinary(reg *engine.Registry) {
 		Runner: dataformat_bParseTLV,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Parse ASN.1 hex string"), Name: "Parse ASN.1 hex string", Category: "Data format",
+		Supported: true, ID: catalog.ID("Parse ASN.1 hex string"), Name: "Parse ASN.1 hex string", Category: "Data format",
 		InputType: "string", OutputType: "string",
 		Ingredients: []engine.Ingredient{
 			{Name: "Starting index", Type: "number", Value: 0},
@@ -48,7 +48,7 @@ func registerDataFormatBBinary(reg *engine.Registry) {
 		Runner: dataformat_bParseASN1,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Change IP format"), Name: "Change IP format", Category: "Data format",
+		Supported: true, ID: catalog.ID("Change IP format"), Name: "Change IP format", Category: "Data format",
 		InputType: "string", OutputType: "string",
 		Ingredients: []engine.Ingredient{
 			{Name: "Input format", Type: "option", Value: "Dotted Decimal", Options: []string{"Dotted Decimal", "Decimal", "Octal", "Hex"}},
@@ -57,7 +57,7 @@ func registerDataFormatBBinary(reg *engine.Registry) {
 		Runner: dataformat_bChangeIPFormat,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Show Base64 offsets"), Name: "Show Base64 offsets", Category: "Data format",
+		Supported: true, ID: catalog.ID("Show Base64 offsets"), Name: "Show Base64 offsets", Category: "Data format",
 		InputType: "byteArray", OutputType: "html",
 		Ingredients: []engine.Ingredient{
 			{Name: "Alphabet", Type: "binaryString", Value: "A-Za-z0-9+/="},
@@ -67,7 +67,7 @@ func registerDataFormatBBinary(reg *engine.Registry) {
 		Runner: dataformat_bShowBase64Offsets,
 	})
 	register(reg, engine.Operation{
-		ID: catalog.ID("Swap endianness"), Name: "Swap endianness", Category: "Data format",
+		Supported: true, ID: catalog.ID("Swap endianness"), Name: "Swap endianness", Category: "Data format",
 		InputType: "string", OutputType: "string",
 		Ingredients: []engine.Ingredient{
 			{Name: "Data format", Type: "option", Value: "Hex", Options: []string{"Hex", "Raw"}},
