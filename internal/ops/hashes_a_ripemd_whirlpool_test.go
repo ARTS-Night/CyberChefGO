@@ -3,6 +3,7 @@ package ops
 import (
 	"encoding/hex"
 	"hash"
+	"strings"
 	"testing"
 )
 
@@ -47,6 +48,12 @@ func TestHashesARIPEMDWhirlpool(t *testing.T) {
 			"19fa61d75522a4669b44e39c1d2e1726c530232130d407f89afee0964997f7a73e83be698b288febcf88e3e03c4f0757ea8964e59b63d93708b138cc42a66eb3",
 		},
 		{
+			"Whirlpool a",
+			"Whirlpool",
+			"a",
+			"8aca2602792aec6f11a67206531fb7d7f0dff59413145e6973c45001d0087b42d11bc645413aeff63a42391a39145a591a92200d560195e53b478584fdae231a",
+		},
+		{
 			"Whirlpool abc",
 			"Whirlpool",
 			"abc",
@@ -77,6 +84,12 @@ func TestHashesARIPEMDWhirlpool(t *testing.T) {
 			"54ee18b0bbd4dd38a211699f2829793156e5842df502a2a25995c6c541f28cc050ff57d4af772dee7cedcc4c34c3b8ec06446c6657f2f36c2c06464399879b86",
 		},
 	}
+	// These OpenSSL cross-checks exercise the 256-bit length padding boundary.
+	whirlpoolVectors = append(whirlpoolVectors,
+		struct{ name, variant, msg, want string }{"Whirlpool 31 bytes", "Whirlpool", strings.Repeat("a", 31), "698d25826e50bfd1f4e67a1ddbe0d40fac00c4b8f49bd17f706e2f4c5c813249a8a2b771acec2a7425c20406acbc672a2bc83a62150af78f0d804d382658af05"},
+		struct{ name, variant, msg, want string }{"Whirlpool 32 bytes", "Whirlpool", strings.Repeat("a", 32), "661fe85e302a100bc85048438a734d219e0c006c8464f10eb2281194db21d3b236fabb497818f63511a63be7e1c5ea4009a0f937040f4bc080a68a2fff589dab"},
+		struct{ name, variant, msg, want string }{"Whirlpool 64 bytes", "Whirlpool", strings.Repeat("a", 64), "3ab1400670b9c37bc24274578aac331eb7150167c598c6c247bcdd8ae54be548470fcdc3718f276cebc324d2c9b35b6b4748d9a26985d9b79563f7e2890da38a"},
+	)
 	for _, tc := range whirlpoolVectors {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHashesAWhirlpool(tc.variant, 10)

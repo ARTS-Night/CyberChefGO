@@ -3,6 +3,7 @@ package ops
 import (
 	"encoding/binary"
 	"hash"
+	"math/bits"
 	"strings"
 )
 
@@ -449,15 +450,9 @@ func hashesAWhirlpoolBuildTables(sbox [256]uint8, theta [8]uint8) hashesAWhirlpo
 		}
 	}
 	for r := 1; r <= 10; r++ {
-		lo := uint32(t.c[0][16*r-16]>>32)&0xff000000 ^
-			uint32(t.c[1][16*r-14]>>32)&0x00ff0000 ^
-			uint32(t.c[2][16*r-12]>>32)&0x0000ff00 ^
-			uint32(t.c[3][16*r-10]>>32)&0x000000ff
-		hi := uint32(t.c[4][16*r-7]>>32)&0xff000000 ^
-			uint32(t.c[5][16*r-5]>>32)&0x00ff0000 ^
-			uint32(t.c[6][16*r-3]>>32)&0x0000ff00 ^
-			uint32(t.c[7][16*r-1]>>32)&0x000000ff
-		t.rc[r] = uint64(lo)<<32 | uint64(hi)
+		for _, b := range sbox[(r-1)*8 : r*8] {
+			t.rc[r] = t.rc[r]<<8 | uint64(b)
+		}
 	}
 	return t
 }
@@ -476,7 +471,7 @@ type hashesAWhirlpool struct {
 	h      [8]uint64
 	chunk  [64]byte
 	n      int
-	total  uint64
+	length [4]uint64
 }
 
 // newHashesAWhirlpool returns a Whirlpool hash.Hash. Recongized variants are
@@ -507,7 +502,7 @@ func (d *hashesAWhirlpool) Reset() {
 	d.h = [8]uint64{}
 	d.chunk = [64]byte{}
 	d.n = 0
-	d.total = 0
+	d.length = [4]uint64{}
 }
 
 func (d *hashesAWhirlpool) Size() int      { return 64 }
@@ -515,7 +510,12 @@ func (d *hashesAWhirlpool) BlockSize() int { return 64 }
 
 func (d *hashesAWhirlpool) Write(p []byte) (int, error) {
 	n := len(p)
-	d.total += uint64(n)
+	// Count bits in a 256-bit big-endian length field.
+	var carry uint64
+	d.length[3], carry = bits.Add64(d.length[3], uint64(n)<<3, 0)
+	d.length[2], carry = bits.Add64(d.length[2], uint64(n)>>61, carry)
+	d.length[1], carry = bits.Add64(d.length[1], 0, carry)
+	d.length[0], _ = bits.Add64(d.length[0], 0, carry)
 	for len(p) > 0 {
 		k := copy(d.chunk[d.n:], p)
 		d.n += k
@@ -539,10 +539,9 @@ func (d *hashesAWhirlpool) Sum(in []byte) []byte {
 }
 
 func (d *hashesAWhirlpool) final() {
-	bitLen := d.total * 8
 	d.chunk[d.n] = 0x80
 	d.n++
-	if d.n > 56 {
+	if d.n > 32 {
 		for d.n < 64 {
 			d.chunk[d.n] = 0
 			d.n++
@@ -550,11 +549,13 @@ func (d *hashesAWhirlpool) final() {
 		d.process()
 		d.n = 0
 	}
-	for d.n < 56 {
+	for d.n < 32 {
 		d.chunk[d.n] = 0
 		d.n++
 	}
-	binary.BigEndian.PutUint64(d.chunk[56:], bitLen)
+	for i, word := range d.length {
+		binary.BigEndian.PutUint64(d.chunk[32+i*8:], word)
+	}
 	d.process()
 	d.n = 0
 }
@@ -591,7 +592,7 @@ func (d *hashesAWhirlpool) process() {
 				b := uint8(row >> (8 * (7 - t)))
 				v ^= d.tbl.c[t][b]
 			}
-			nextState[i] = v
+			nextState[i] = v ^ key[i]
 		}
 		state = nextState
 	}
