@@ -20,6 +20,9 @@ import (
 const multimediaMaxPixels = 16000000
 
 func registerMultimedia(reg *engine.Registry) {
+	registerMultimediaExtra(reg)
+	registerMultimediaCharts(reg)
+	registerMultimediaMoreCharts(reg)
 	option := func(name, value string, options ...string) engine.Ingredient {
 		return engine.Ingredient{Name: name, Type: "option", Value: value, Options: options}
 	}
