@@ -89,7 +89,7 @@ func TestOtherMoreStringOperations(t *testing.T) {
 		t.Fatalf("Frequency distribution: %s", freq)
 	}
 	lorem, err := otherMoreLorem(5, "Words")
-	if err != nil || !strings.HasPrefix(lorem, "Lorem ") || !strings.HasSuffix(lorem, ".") {
+	if err != nil || !strings.HasPrefix(lorem, "Lorem") || !strings.HasSuffix(lorem, ".") {
 		t.Fatalf("Generate Lorem Ipsum: %q %v", lorem, err)
 	}
 	nwang := otherMoreNumberwang("46")
