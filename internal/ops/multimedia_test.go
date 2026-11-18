@@ -32,7 +32,6 @@ func TestMultimediaOperations(t *testing.T) {
 		{"Image_Opacity", []any{50}, buf.Bytes(), color.NRGBA{R: 10, G: 20, B: 30, A: 127}},
 		{"Image_Filter", nil, buf.Bytes(), color.NRGBA{R: 18, G: 18, B: 18, A: 255}},
 		{"Generate_Image", []any{"RGB", 1, 1}, []byte{1, 2, 3}, color.NRGBA{R: 1, G: 2, B: 3, A: 255}},
-		{"Render_Image", nil, buf.Bytes(), color.NRGBA{R: 10, G: 20, B: 30, A: 255}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {

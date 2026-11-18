@@ -117,12 +117,14 @@
           <span class="mode-switch" role="group" aria-label="Output view">
             <button type="button" class="btn mode active" id="output-mode-text">Text</button>
             <button type="button" class="btn mode" id="output-mode-hex">Hex</button>
+            <button type="button" class="btn mode" id="output-mode-html" hidden>HTML</button>
           </span>
 
         </div>
         <div class="io-body" id="output-body">
           <pre id="output-text" tabindex="0" aria-label="Output preview"></pre>
           <pre id="output-hex" class="hex-view" hidden></pre>
+          <iframe id="output-html" title="Rendered output" sandbox hidden></iframe>
           <div id="output-notice" class="notice" hidden>preview truncated — download for full data</div>
           <div id="output-error" class="error-box" hidden></div>
         </div>

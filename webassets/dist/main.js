@@ -64,6 +64,8 @@ const dom = {
     maximizeOutput: byId("maximize-output"),
     outputModeText: byId("output-mode-text"),
     outputModeHex: byId("output-mode-hex"),
+    outputModeHtml: byId("output-mode-html"),
+    outputHtml: byId("output-html"),
     outputSize: byId("output-size"),
     outputStatus: byId("output-status"),
     outputText: byId("output-text"),
@@ -702,12 +704,14 @@ function renderInputHex() {
 function applyViewModes() {
     dom.inputText.hidden = state.inputMode === "hex";
     dom.inputHex.hidden = state.inputMode !== "hex";
-    dom.outputText.hidden = state.outputMode === "hex";
+    dom.outputText.hidden = state.outputMode !== "text";
+    dom.outputHtml.hidden = state.outputMode !== "html" || !!state.latest?.previewTruncated;
     dom.outputHex.hidden = state.outputMode !== "hex";
     dom.inputModeText.classList.toggle("active", state.inputMode === "text");
     dom.inputModeHex.classList.toggle("active", state.inputMode === "hex");
     dom.outputModeText.classList.toggle("active", state.outputMode === "text");
     dom.outputModeHex.classList.toggle("active", state.outputMode === "hex");
+    dom.outputModeHtml.classList.toggle("active", state.outputMode === "html");
     if (state.inputMode === "hex")
         renderInputHex();
 }
@@ -717,7 +721,13 @@ function applyWrap() {
 }
 function showOutput(response) {
     state.latest = response;
+    const last = state.steps.slice(0, response.stoppedAt).filter((step) => !step.disabled).pop();
+    const isHTML = !!last && state.opById.get(last.id)?.outputType.toLowerCase() === "html";
+    dom.outputModeHtml.hidden = !isHTML;
+    state.outputMode = isHTML ? "html" : "text";
     const preview = response.preview || "";
+    dom.outputHtml.srcdoc = isHTML && !response.previewTruncated
+        ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; object-src data:; style-src 'unsafe-inline'">${preview}` : "";
     const textShown = preview.length > TEXT_DISPLAY_CHARS;
     dom.outputText.textContent = textShown ? preview.slice(0, TEXT_DISPLAY_CHARS) : preview;
     dom.outputHex.textContent = escapeHexPreview(preview, HEX_DISPLAY_BYTES);
@@ -848,6 +858,10 @@ function wireIO() {
     });
     dom.outputModeText.addEventListener("click", () => {
         state.outputMode = "text";
+        applyViewModes();
+    });
+    dom.outputModeHtml.addEventListener("click", () => {
+        state.outputMode = "html";
         applyViewModes();
     });
     dom.outputModeHex.addEventListener("click", () => {

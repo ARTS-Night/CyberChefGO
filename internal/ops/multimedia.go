@@ -3,8 +3,6 @@ package ops
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 	"image"
 	"image/color"
@@ -42,6 +40,10 @@ func registerMultimedia(reg *engine.Registry) {
 	}
 	for _, e := range entries {
 		name := e.name
+		if name == "Render Image" {
+			register(reg, engine.Operation{ID: "Render_Image", Name: name, Category: "Multimedia", Supported: true, InputType: "bytes", OutputType: "html", Mode: "materialize", Ingredients: e.args, Runner: finalERunner(name)})
+			continue
+		}
 		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Multimedia", Description: "Process image data.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: e.args,
 			Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 				return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
@@ -59,23 +61,6 @@ func registerMultimedia(reg *engine.Registry) {
 						}
 						return png.Encode(w, img)
 					}
-					if name == "Render Image" {
-						switch engine.ArgString(args, 0, "Raw") {
-						case "Raw":
-						case "Hex":
-							data, err = hex.DecodeString(strings.Join(strings.Fields(string(data)), ""))
-						case "Base64":
-							data, err = base64.StdEncoding.DecodeString(strings.Join(strings.Fields(string(data)), ""))
-						default:
-							return fmt.Errorf("unknown input format")
-						}
-						if err != nil {
-							return err
-						}
-						if len(data) == 0 {
-							return nil
-						}
-					}
 					cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 					if err != nil {
 						return fmt.Errorf("invalid image: %w", err)
@@ -86,10 +71,6 @@ func registerMultimedia(reg *engine.Registry) {
 					src, _, err := image.Decode(bytes.NewReader(data))
 					if err != nil {
 						return fmt.Errorf("invalid image: %w", err)
-					}
-					if name == "Render Image" {
-						_, err = w.Write(data)
-						return err
 					}
 					axis := engine.ArgString(args, 0, "Horizontal")
 					if name == "Flip Image" && axis != "Horizontal" && axis != "Vertical" {
