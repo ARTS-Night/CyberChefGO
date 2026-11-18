@@ -322,6 +322,9 @@ code { font-family: var(--mono); font-size: 11px; }
 #input { flex: 0 0 50%; }
 #output { flex: 1 1 auto; }
 .io-body { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.input-media { padding: 8px; max-height: 50%; overflow: auto; }
+.input-media img, .input-media video { max-width: 100%; max-height: 50%; }
+.input-media .btn { display: block; }
 
 textarea#input-text, pre#output-text, pre.hex-view {
   flex: 1 1 auto;

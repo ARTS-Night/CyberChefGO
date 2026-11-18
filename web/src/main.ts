@@ -72,6 +72,7 @@ const dom = {
   io: byId("io"),
   input: byId("input"),
   inputBody: byId("input-body"),
+  inputMedia: byId("input-media"),
   loadFileBtn: byId<HTMLButtonElement>("load-file-btn"),
   fileInput: byId<HTMLInputElement>("file-input"),
   clearInputBtn: byId<HTMLButtonElement>("clear-input-btn"),
@@ -852,7 +853,17 @@ function showOutput(response: BakeResponse): void {
   applyViewModes();
 }
 
+let inputMediaUrl: string | null = null;
+
+function clearInputMedia(): void {
+  dom.inputMedia.hidden = true;
+  clearChildren(dom.inputMedia);
+  if (inputMediaUrl) URL.revokeObjectURL(inputMediaUrl);
+  inputMediaUrl = null;
+}
+
 function clearInput(): void {
+  clearInputMedia();
   if (state.uploaded) {
     void deleteUpload(state.uploaded.id);
     state.uploaded = null;
@@ -893,6 +904,23 @@ async function loadFile(file: File): Promise<void> {
     }
     if (state.uploaded) void deleteUpload(state.uploaded.id);
     state.uploaded = info;
+    clearInputMedia();
+    if (file.type.startsWith("image/") || file.type.startsWith("audio/") || file.type.startsWith("video/")) {
+      inputMediaUrl = URL.createObjectURL(file);
+      if (file.type.startsWith("image/")) {
+        const image = el("img");
+        image.src = inputMediaUrl;
+        image.alt = file.name;
+        dom.inputMedia.appendChild(image);
+      } else {
+        const media = el(file.type.startsWith("audio/") ? "audio" : "video");
+        media.src = inputMediaUrl;
+        media.controls = true;
+        dom.inputMedia.appendChild(media);
+      }
+      dom.inputMedia.appendChild(btn("Remove input", "Remove input", clearInput));
+      dom.inputMedia.hidden = false;
+    }
     dom.inputText.value = "";
     dom.inputText.readOnly = true;
     dom.inputText.placeholder = `File loaded: ${info.name}`;

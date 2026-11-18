@@ -89,7 +89,7 @@
           <h2>Input</h2>
           <button type="button" class="btn" id="load-file-btn" title="Load a file from disk">⇥</button>
           <input type="file" id="file-input" hidden>
-          <button type="button" class="btn" id="clear-input-btn" title="Clear input">▤</button>
+          <button type="button" class="btn" id="clear-input-btn" title="Clear input (remove loaded file)">▤</button>
           <span class="mode-switch" role="group" aria-label="Input view">
             <button type="button" class="btn mode active" id="input-mode-text">Text</button>
             <button type="button" class="btn mode" id="input-mode-hex">Hex</button>
@@ -97,6 +97,7 @@
 
         </div>
         <div class="io-body" id="input-body">
+          <div id="input-media" class="input-media" hidden></div>
           <textarea id="input-text" spellcheck="false" wrap="soft" placeholder="Type or paste input here…" aria-label="Input text"></textarea>
           <pre id="input-hex" class="hex-view" hidden></pre>
           <div id="input-error" class="error-box" hidden></div>
