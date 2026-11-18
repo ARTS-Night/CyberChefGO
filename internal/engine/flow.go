@@ -12,6 +12,7 @@ import (
 // RegisterFlow registers operations interpreted by Execute. Regular expressions
 // use Go's RE2 syntax and materializing operations are limited to 32 MiB.
 func RegisterFlow(reg *Registry) {
+	registerMagic(reg)
 	type def struct {
 		name string
 		args []Ingredient
@@ -22,6 +23,9 @@ func RegisterFlow(reg *Registry) {
 		{"Jump", []Ingredient{{Name: "Label name", Type: "string", Value: ""}, {Name: "Maximum jumps (if jumping backwards)", Type: "number", Value: 10}}},
 		{"Conditional Jump", []Ingredient{{Name: "Match (regex)", Type: "string", Value: ""}, {Name: "Invert match", Type: "boolean", Value: false}, {Name: "Label name", Type: "shortString", Value: ""}, {Name: "Maximum jumps (if jumping backwards)", Type: "number", Value: 10}}},
 		{"Register", []Ingredient{{Name: "Extractor", Type: "binaryString", Value: `([\s\S]*)`}, {Name: "Case insensitive", Type: "boolean", Value: true}, {Name: "Multiline matching", Type: "boolean", Value: false}, {Name: "Dot matches all", Type: "boolean", Value: false}}},
+		{"Fork", []Ingredient{{Name: "Split delimiter", Type: "binaryShortString", Value: `\n`}, {Name: "Merge delimiter", Type: "binaryShortString", Value: `\n`}, {Name: "Ignore errors", Type: "boolean", Value: false}}},
+		{"Subsection", []Ingredient{{Name: "Section (regex)", Type: "string", Value: ""}, {Name: "Case sensitive matching", Type: "boolean", Value: true}, {Name: "Global matching", Type: "boolean", Value: true}, {Name: "Ignore errors", Type: "boolean", Value: false}}},
+		{"Merge", []Ingredient{{Name: "Merge All", Type: "boolean", Value: true}}},
 		{"Return", nil},
 	}
 	for _, d := range defs {

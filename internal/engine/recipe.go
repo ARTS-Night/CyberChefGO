@@ -74,6 +74,16 @@ func EncodeText(text, encoding string) ([]byte, error) {
 // Execute validates the recipe and connects all operation streams. It does not
 // read the final stream; the caller spools it to a temporary file.
 func Execute(ctx context.Context, req BakeRequest, reg *Registry, store *TempStore) (*Result, error) {
+	return executeFlow(ctx, req, reg, store, nil, &flowBudget{})
+}
+
+type flowPlan struct {
+	step Step
+	op   *Operation
+	args []any
+}
+
+func executeFlow(ctx context.Context, req BakeRequest, reg *Registry, store *TempStore, initial *Stream, budget *flowBudget) (*Result, error) {
 	if len(req.Recipe) > MaxRecipeSteps {
 		return nil, fmt.Errorf("%w: recipe has %d steps, limit is %d", ErrInvalidArgument, len(req.Recipe), MaxRecipeSteps)
 	}
@@ -81,12 +91,7 @@ func Execute(ctx context.Context, req BakeRequest, reg *Registry, store *TempSto
 		return nil, fmt.Errorf("%w: stopAfter must be between 0 and %d", ErrInvalidArgument, len(req.Recipe))
 	}
 
-	type planned struct {
-		step Step
-		op   *Operation
-		args []any
-	}
-	plan := make([]planned, 0, len(req.Recipe))
+	plan := make([]flowPlan, 0, len(req.Recipe))
 	for i, step := range req.Recipe {
 		if len(step.ID) > 128 {
 			return nil, fmt.Errorf("%w: step %d has an invalid operation id", ErrInvalidArgument, i)
@@ -102,7 +107,7 @@ func Execute(ctx context.Context, req BakeRequest, reg *Registry, store *TempSto
 		if err != nil {
 			return nil, fmt.Errorf("step %d (%s): %w", i+1, op.Name, err)
 		}
-		plan = append(plan, planned{step, op, args})
+		plan = append(plan, flowPlan{step, op, args})
 	}
 
 	var (
@@ -110,28 +115,32 @@ func Execute(ctx context.Context, req BakeRequest, reg *Registry, store *TempSto
 		input   []byte
 		err     error
 	)
-	switch req.Source.Kind {
-	case "text":
-		if len(req.Source.Text) > MaxTextInput {
-			return nil, fmt.Errorf("%w: text input exceeds %d bytes", ErrInvalidArgument, MaxTextInput)
+	if initial != nil {
+		current = initial
+	} else {
+		switch req.Source.Kind {
+		case "text":
+			if len(req.Source.Text) > MaxTextInput {
+				return nil, fmt.Errorf("%w: text input exceeds %d bytes", ErrInvalidArgument, MaxTextInput)
+			}
+			input, err = EncodeText(req.Source.Text, req.InputEncoding)
+			if err != nil {
+				return nil, err
+			}
+		case "file":
+			obj, ok := store.Get(req.Source.ID)
+			if !ok {
+				return nil, fmt.Errorf("%w: uploaded file %q was not found or has expired", ErrInvalidArgument, req.Source.ID)
+			}
+			f, openErr := os.Open(obj.Path)
+			if openErr != nil {
+				return nil, fmt.Errorf("could not open uploaded file: %w", openErr)
+			}
+			current = NewStream(f, obj.Size)
+			current.WithCleanup(func() { _ = f.Close() })
+		default:
+			return nil, fmt.Errorf("%w: source.kind must be \"text\" or \"file\"", ErrInvalidArgument)
 		}
-		input, err = EncodeText(req.Source.Text, req.InputEncoding)
-		if err != nil {
-			return nil, err
-		}
-	case "file":
-		obj, ok := store.Get(req.Source.ID)
-		if !ok {
-			return nil, fmt.Errorf("%w: uploaded file %q was not found or has expired", ErrInvalidArgument, req.Source.ID)
-		}
-		f, openErr := os.Open(obj.Path)
-		if openErr != nil {
-			return nil, fmt.Errorf("could not open uploaded file: %w", openErr)
-		}
-		current = NewStream(f, obj.Size)
-		current.WithCleanup(func() { _ = f.Close() })
-	default:
-		return nil, fmt.Errorf("%w: source.kind must be \"text\" or \"file\"", ErrInvalidArgument)
 	}
 	if current == nil {
 		current = FromBytes(input)
@@ -169,6 +178,67 @@ loop:
 			result.Stream = current
 			_, runnerErr := p.op.Runner(ctx, p.args, current, env)
 			return result, runnerErr
+		}
+		if p.step.ID == "Fork" || p.step.ID == "Subsection" {
+			end := flowScopeEnd(plan, i)
+			limit := end
+			halted := false
+			stopIndex := 0
+			if req.StopAfter > 0 && req.StopAfter <= i+1 {
+				limit = i + 1
+				halted = true
+				stopIndex = i + 1
+			}
+			if req.StopAfter > i+1 && req.StopAfter <= limit {
+				limit = req.StopAfter
+				halted = true
+				stopIndex = req.StopAfter
+			}
+			for j := i + 1; j < limit; j++ {
+				if !plan[j].step.Disabled && plan[j].step.Breakpoint {
+					limit = j
+					halted = true
+					stopIndex = j
+					break
+				}
+			}
+			sub := make([]Step, 0, limit-i-1)
+			for j := i + 1; j < limit; j++ {
+				step := plan[j].step
+				step.Args = append([]any(nil), plan[j].args...)
+				sub = append(sub, step)
+			}
+			data, e := flowRead(ctx, current)
+			if e == nil {
+				data, e = flowScope(ctx, p.step.ID, p.args, data, sub, reg, store, budget)
+			}
+			if e != nil {
+				result.Intermediate = streams
+				result.Stream = current
+				return result, fmt.Errorf("step %d (%s): %w", i+1, p.op.Name, e)
+			}
+			current = FromBytes(data)
+			streams = append(streams, current)
+			executed += 1 + len(sub)
+			if halted {
+				stoppedAt = stopIndex
+				break loop
+			}
+			if end < len(plan) {
+				if plan[end].step.Breakpoint {
+					stoppedAt = end
+					break loop
+				}
+				executed++
+				if req.StopAfter > 0 && end+1 >= req.StopAfter {
+					stoppedAt = end + 1
+					break loop
+				}
+				i = end
+			} else {
+				i = len(plan)
+			}
+			continue
 		}
 		switch p.step.ID {
 		case "Return":
