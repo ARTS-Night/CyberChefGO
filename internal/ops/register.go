@@ -47,6 +47,9 @@ func NewRegistry() *engine.Registry {
 	registerMultimedia(reg)
 	registerCompressionMore(reg)
 	registerCodeTidy(reg)
+	registerFinalA(reg)
+	registerFinalB(reg)
+	registerFinalC(reg)
 
 	engine.RegisterFlow(reg)
 	for _, official := range catalog.List() {
