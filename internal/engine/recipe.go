@@ -176,7 +176,7 @@ loop:
 		if !p.op.Supported {
 			result.Intermediate = streams
 			result.Stream = current
-			_, runnerErr := p.op.Runner(ctx, p.args, current, env)
+			_, runnerErr := safeRun(p.op, ctx, p.args, current, env)
 			return result, runnerErr
 		}
 		if p.step.ID == "Fork" || p.step.ID == "Subsection" {
@@ -350,7 +350,7 @@ loop:
 			}
 			jumpCount = 0
 		}
-		next, err := p.op.Runner(ctx, p.args, current, env)
+		next, err := safeRun(p.op, ctx, p.args, current, env)
 		if err != nil {
 			result.Intermediate = streams
 			result.Stream = current

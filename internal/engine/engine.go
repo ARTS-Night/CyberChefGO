@@ -154,7 +154,7 @@ func PipeTransform(ctx context.Context, in *Stream, fn func(io.Reader, io.Writer
 		// buffer every write becomes a blocking io.Pipe handoff, which makes
 		// large Base64/Hex/Binary transforms unusably slow.
 		bw := bufio.NewWriterSize(pw, BufSize)
-		err := fn(CtxReader{Ctx: ctx, R: in.Reader}, bw)
+		err := safePipeFn(fn, CtxReader{Ctx: ctx, R: in.Reader}, bw)
 		// Flush partial output even on error so breakpoints and failures
 		// still expose everything produced before the failure.
 		flushErr := bw.Flush()
