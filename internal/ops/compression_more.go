@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"fmt"
 	"io"
 
 	"cyberchefgo/internal/engine"
@@ -13,6 +14,34 @@ import (
 // exactly `size` raw content bytes for regular files. This keeps the output
 // self-delimiting and allows both operations to run with bounded memory.
 func registerCompressionMore(reg *engine.Registry) {
+
+	register(reg, engine.Operation{
+		ID: "Bzip2_Compress", Name: "Bzip2 Compress", Category: "Compression",
+		Description: "Compresses data into a bzip2 stream using bounded blocks and fixed Huffman tables.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Ingredients: []engine.Ingredient{{Name: "Block size (100s of kb)", Type: "number", Value: float64(9), Min: floatPtr(1), Max: floatPtr(9)}, {Name: "Work factor", Type: "number", Value: float64(30), Hint: "Accepted for recipe compatibility"}},
+		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+			level := engine.ArgInt(args, 0, 9)
+			if level < 1 || level > 9 {
+				return nil, fmt.Errorf("block size must be between 1 and 9")
+			}
+			return compressionMoreCompressStream(ctx, in, func(w io.Writer) (io.WriteCloser, error) { return compressionMoreNewBzip2Writer(w, level) }), nil
+		},
+	})
+	register(reg, engine.Operation{
+		ID: "LZMA_Compress", Name: "LZMA Compress", Category: "Compression", Description: "Compresses data into an LZMA-alone stream; the compression mode is accepted for compatibility.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
+		Ingredients: []engine.Ingredient{{Name: "Compression Mode", Type: "option", Value: "7", Options: []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}}},
+		Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+			return compressionMoreCompressStream(ctx, in, func(w io.Writer) (io.WriteCloser, error) {
+				return compressionMoreNewLZMAWriter(w, engine.ArgInt(args, 0, 7))
+			}), nil
+		},
+	})
+	register(reg, engine.Operation{
+		ID: "LZMA_Decompress", Name: "LZMA Decompress", Category: "Compression", Description: "Decompresses LZMA-alone streams with expansion and output limits.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{},
+		Runner: func(ctx context.Context, _ []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
+			return compressionMoreDecompressStream(ctx, in, env, compressionMoreLZMAReader), nil
+		},
+	})
 
 	register(reg, engine.Operation{
 		ID: "LZ4_Compress", Name: "LZ4 Compress", Category: "Compression",
