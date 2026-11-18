@@ -7,9 +7,6 @@ import (
 	"fmt"
 	"strings"
 
-	"golang.org/x/crypto/argon2"
-	"golang.org/x/crypto/bcrypt"
-
 	"cyberchefgo/internal/engine"
 )
 
@@ -25,7 +22,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 			hash := engine.ArgString(args, 0, "")
 			return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
 				password := strings.TrimSuffix(string(data), "\n")
-				if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil {
+				if hashesBBcryptCompare(hash, []byte(password)) {
 					return []byte("Match: " + password), nil
 				}
 				return []byte("No match"), nil
@@ -41,7 +38,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
 				hash := strings.TrimSuffix(string(data), "\n")
-				rounds, err := bcrypt.Cost([]byte(hash))
+				rounds, err := hashesBBcryptCost(hash)
 				if err != nil {
 					return nil, fmt.Errorf("Error: %s", err)
 				}
@@ -58,7 +55,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 
 	register(reg, engine.Operation{
 		ID: "Argon2", Name: "Argon2", Category: "Hashing",
-		Description: "Argon2 key derivation function, the winner of the Password Hashing Competition.",
+		Description: "Argon2 key derivation (up to 100 iterations, 1048576 KiB memory, 255 lanes and 1048576 output bytes).",
 		Supported:   true, InputType: "string", OutputType: "string", Mode: "stream",
 		Ingredients: []engine.Ingredient{
 			{Name: "Salt", Type: "toggleString", Value: map[string]any{"option": "UTF8", "string": "somesalt"}, Options: []string{"UTF8", "Hex", "Base64", "Latin1"}},
@@ -80,7 +77,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 			hashLen := engine.ArgInt(args, 4, 32)
 			typeArg := engine.ArgString(args, 5, "Argon2i")
 			outFormat := engine.ArgString(args, 6, "Encoded hash")
-			if iterations < 1 || memory < 8 || parallelism < 1 || hashLen < 1 {
+			if iterations < 1 || iterations > 100 || parallelism < 1 || parallelism > 255 || memory < 8*parallelism || memory > 1048576 || hashLen < 4 || hashLen > 1048576 || len(salt) < 8 {
 				return nil, fmt.Errorf("invalid Argon2 parameters")
 			}
 			var mode int
@@ -129,17 +126,6 @@ func registerHashesBPwd(reg *engine.Registry) {
 	})
 }
 
-func hashesBArgon2Key(password, salt []byte, time, memory uint32, threads uint8, keyLen uint32, mode int) []byte {
-	switch mode {
-	case 0:
-		return argon2.Key(password, salt, time, memory, threads, keyLen)
-	case 1:
-		return argon2.IDKey(password, salt, time, memory, threads, keyLen)
-	default:
-		return argon2.IDKey(password, salt, time, memory, threads, keyLen)
-	}
-}
-
 func hashesBArgon2Encode(typeName string, salt, key []byte, time, memory uint32, threads uint8) string {
 	saltB64 := base64.RawStdEncoding.EncodeToString(salt)
 	keyB64 := base64.RawStdEncoding.EncodeToString(key)
@@ -170,7 +156,7 @@ func hashesBArgon2Verify(password []byte, encoded string) bool {
 	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &memoryV, &timeV, &threadsV); err != nil {
 		return false
 	}
-	if timeV == 0 || timeV > 100 || memoryV < 8 || memoryV > 1<<30 || threadsV == 0 || threadsV > 255 {
+	if timeV == 0 || timeV > 100 || memoryV < 8 || memoryV > 1048576 || threadsV == 0 || threadsV > 255 || memoryV < 8*threadsV {
 		return false
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
@@ -178,7 +164,7 @@ func hashesBArgon2Verify(password []byte, encoded string) bool {
 		return false
 	}
 	key, err := base64.RawStdEncoding.DecodeString(parts[5])
-	if err != nil {
+	if err != nil || len(key) < 4 || len(key) > 1048576 || len(salt) < 8 {
 		return false
 	}
 	expected := hashesBArgon2Key(password, salt, uint32(timeV), uint32(memoryV), uint8(threadsV), uint32(len(key)), mode)

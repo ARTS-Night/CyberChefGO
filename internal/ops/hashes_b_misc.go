@@ -20,25 +20,19 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"golang.org/x/crypto/blake2b"
-	"golang.org/x/crypto/blake2s"
-	xmd4 "golang.org/x/crypto/md4"
-	"golang.org/x/crypto/ripemd160"
-	"golang.org/x/crypto/sha3"
-
 	"cyberchefgo/internal/engine"
 )
 
 func hashesBHashByName(name string) (func() hash.Hash, error) {
 	switch strings.ToLower(name) {
 	case "md4":
-		return xmd4.New, nil
+		return newHashesAMD4, nil
 	case "md5":
 		return md5.New, nil
 	case "ripemd160":
-		return ripemd160.New, nil
+		return func() hash.Hash { return newHashesARIPEMD(160) }, nil
 	case "sha0":
-		return nil, fmt.Errorf("SHA-0 is not available")
+		return func() hash.Hash { return newHashesASHA0(80) }, nil
 	case "sha1":
 		return sha1.New, nil
 	case "sha224":
@@ -362,7 +356,7 @@ func registerHashesBSmall(reg *engine.Registry) {
 				for i, u := range units {
 					binary.LittleEndian.PutUint16(buf[i*2:], u)
 				}
-				h := xmd4.New()
+				h := newHashesAMD4()
 				_, _ = h.Write(buf)
 				return []byte(strings.ToUpper(hex.EncodeToString(h.Sum(nil)))), nil
 			})
@@ -559,30 +553,30 @@ type hashesBAllHash struct {
 
 func registerHashesBAllHashes(reg *engine.Registry) {
 	hashes := []hashesBAllHash{
-		{name: "MD4", fn: xmd4.New},
+		{name: "MD4", fn: newHashesAMD4},
 		{name: "MD5", fn: md5.New},
 		{name: "SHA1", fn: sha1.New},
 		{name: "SHA2 224", fn: sha256.New224},
 		{name: "SHA2 256", fn: sha256.New},
 		{name: "SHA2 384", fn: sha512.New384},
 		{name: "SHA2 512", fn: sha512.New},
-		{name: "SHA3 224", fn: sha3.New224},
-		{name: "SHA3 256", fn: sha3.New256},
-		{name: "SHA3 384", fn: sha3.New384},
-		{name: "SHA3 512", fn: sha3.New512},
-		{name: "Keccak 256", fn: sha3.NewLegacyKeccak256},
-		{name: "Keccak 512", fn: sha3.NewLegacyKeccak512},
-		{name: "RIPEMD-160", fn: ripemd160.New},
+		{name: "SHA3 224", fn: func() hash.Hash { return newHashesASHA3(224, false) }},
+		{name: "SHA3 256", fn: func() hash.Hash { return newHashesASHA3(256, false) }},
+		{name: "SHA3 384", fn: func() hash.Hash { return newHashesASHA3(384, false) }},
+		{name: "SHA3 512", fn: func() hash.Hash { return newHashesASHA3(512, false) }},
+		{name: "Keccak 256", fn: func() hash.Hash { return newHashesASHA3(256, true) }},
+		{name: "Keccak 512", fn: func() hash.Hash { return newHashesASHA3(512, true) }},
+		{name: "RIPEMD-160", fn: func() hash.Hash { return newHashesARIPEMD(160) }},
 	}
 	for _, bits := range []int{128, 160, 256, 384, 512} {
 		bits := bits
 		hashes = append(hashes, hashesBAllHash{name: fmt.Sprintf("BLAKE2b-%d", bits), fn: func() hash.Hash {
-			h, _ := blake2b.New(bits/8, nil)
+			h := newHashesABLAKE2b(bits/8, nil)
 			return h
 		}})
 	}
 	hashes = append(hashes, hashesBAllHash{name: "BLAKE2s-256", fn: func() hash.Hash {
-		h, _ := blake2s.New256(nil)
+		h := newHashesABLAKE2s(32, nil)
 		return h
 	}})
 	hashes = append(hashes,
@@ -658,7 +652,7 @@ func hashesBNTHashBytes(data []byte) string {
 	for i, u := range units {
 		binary.LittleEndian.PutUint16(buf[i*2:], u)
 	}
-	h := xmd4.New()
+	h := newHashesAMD4()
 	_, _ = h.Write(buf)
 	return strings.ToUpper(hex.EncodeToString(h.Sum(nil)))
 }
