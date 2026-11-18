@@ -26,16 +26,54 @@ Download the Linux or Windows binary from a tagged GitHub release, verify it wit
 
 On Windows, double-click `cyberchefgo-windows-amd64.exe` or run it from a terminal. The default browser is opened automatically on Windows; pass `-open=false` to disable that.
 
-### Build from source
+### ソースからビルド
 
-Go is the only required build dependency. The compiled UI is already committed in `webassets/dist`.
+リポジトリのルートで実行してください。必要なのは **Go 1.23以上** です。ビルド済みのフロントエンドは `webassets/dist` に含まれているため、通常のビルドにはNode.jsは不要です。
 
-```sh
-go build -o cyberchefgo.exe ./cmd/cyberchefgo    # Windows
-go build -o cyberchefgo ./cmd/cyberchefgo        # Linux/macOS
+Windows（PowerShell、Windows向け）：
+
+```powershell
+go build -o cyberchefgo.exe ./cmd/cyberchefgo
+.\cyberchefgo.exe -host 127.0.0.1 -port 8080
 ```
 
-To change the frontend, Node.js 20+ is needed:
+Linux（シェル、Linux向け）：
+
+```sh
+go build -o cyberchefgo ./cmd/cyberchefgo
+./cyberchefgo -host 127.0.0.1 -port 8080
+```
+
+表示されたURL（通常は `http://127.0.0.1:8080`）をブラウザで開いてください。Windowsでは既定でブラウザを自動起動します。Linuxでは自動起動しません。
+
+#### WindowsからLinux向けにクロスコンパイル
+
+以下はWindows PowerShellから **Linux x86-64（amd64）** 用の単体バイナリを作る例です。生成したファイルをLinuxへコピーして実行してください。PowerShellの環境変数は現在のセッションに残るため、最後に削除します。
+
+```powershell
+$env:CGO_ENABLED = "0"
+$env:GOOS = "linux"
+$env:GOARCH = "amd64"
+go build -trimpath -ldflags="-s -w" -o cyberchefgo-linux-amd64 ./cmd/cyberchefgo
+Remove-Item Env:CGO_ENABLED, Env:GOOS, Env:GOARCH
+```
+
+Linux側では、必要に応じて実行権限を付けてから起動します。
+
+```sh
+chmod +x cyberchefgo-linux-amd64
+./cyberchefgo-linux-amd64 -host 127.0.0.1 -port 8080
+```
+
+ARM64 Linuxの場合は、ビルド時に `GOARCH` を `arm64` に変更してください。LinuxからWindows向けにクロスコンパイルする場合は、次のように実行できます。
+
+```sh
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o cyberchefgo-windows-amd64.exe ./cmd/cyberchefgo
+```
+
+#### フロントエンドを変更した場合
+
+Node.js 20以上が必要です。埋め込み用ファイルを再生成してからGoバイナリをビルドしてください。以下はWindows PowerShellとLinuxシェルの両方で使えます。
 
 ```sh
 cd web
@@ -44,14 +82,9 @@ npm run check
 npm test
 npm run build     # refreshes ../webassets/dist
 cd ..
-go build -o cyberchefgo.exe ./cmd/cyberchefgo
 ```
 
-Run with:
-
-```sh
-./cyberchefgo.exe -host 127.0.0.1 -port 8080 -open=true
-```
+その後、上記の対象OS向け `go build` を実行してください。
 
 Flags:
 
