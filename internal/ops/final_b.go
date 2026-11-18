@@ -17,6 +17,7 @@ func finalBOption(name string, values []string) engine.Ingredient {
 	return engine.Ingredient{Name: name, Type: "option", Value: values[0], Options: values}
 }
 func registerFinalB(reg *engine.Registry) {
+	registerFinalBScript(reg)
 	inputs := append([]string{"Auto"}, finalBFormats...)
 	register(reg, engine.Operation{ID: "Convert_co-ordinate_format", Name: "Convert co-ordinate format", Category: "Data format", Description: "Converts one coordinate pair in decimal degrees, degrees and minutes, degrees minutes seconds, or geohash. Grid and Cartesian formats are not supported. Input delimiter selection is not enforced.", Supported: true, InputType: "text", OutputType: "text", Mode: "materialize", Ingredients: []engine.Ingredient{finalBOption("Input Format", inputs), finalBOption("Input Delimiter", finalBDelims), finalBOption("Output Format", finalBFormats), finalBOption("Output Delimiter", []string{"Space", `\n`, "Comma", "Semi-colon", "Colon"}), finalBOption("Include Compass Directions", []string{"None", "Before", "After"}), {Name: "Precision", Type: "number", Value: 3}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 		return materializeOut(ctx, in, env, engine.MaxTextInput, func(b []byte) ([]byte, error) {
