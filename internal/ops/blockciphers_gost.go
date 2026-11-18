@@ -2,6 +2,8 @@ package ops
 
 import (
 	"context"
+	"crypto/cipher"
+	"crypto/rand"
 	"encoding/binary"
 	"fmt"
 	"math/bits"
@@ -65,42 +67,91 @@ func blockciphersRegisterGOST(reg *engine.Registry, dec bool) {
 	}
 	name := "GOST " + action
 	algorithms := []string{"GOST 28147 (1989)", "GOST R 34.12 (Magma, 2015)", "GOST R 34.12 (Kuznyechik, 2015)"}
-	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "Magma ECB without padding only; other GOST algorithms, modes, and padding are not supported.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: []engine.Ingredient{
+	register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Encryption / Encoding", Description: "GOST 28147-89 (RFC 4357 parameter sets) and Magma; ECB, CBC, CFB, OFB, and GOST 28147 counter mode, with selectable padding. CryptoPro meshing and SC parameter sets are unsupported.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: []engine.Ingredient{
 		blockciphersToggle("Key", ""), blockciphersToggle("IV", ""), blockciphersOption("Input type", inFmt, outFmt), blockciphersOption("Output type", outFmt, inFmt),
 		{Name: "Algorithm", Type: "argSelector", Value: algorithms[0], Options: algorithms},
 		blockciphersOption("sBox", "E-TEST", "E-A", "E-B", "E-C", "E-D", "E-SC", "E-Z", "D-TEST", "D-A", "D-SC"),
 		blockciphersOption("Block mode", "ECB", "CFB", "OFB", "CTR", "CBC"), blockciphersOption("Key meshing mode", "NO", "CP"), blockciphersOption("Padding", "NO", "PKCS5", "ZERO", "RANDOM", "BIT"),
 	}, Runner: blockciphersRunner(func(ctx context.Context, args []any, b []byte) ([]byte, error) {
-		if engine.ArgString(args, 4, algorithms[0]) != algorithms[1] || engine.ArgString(args, 6, "ECB") != "ECB" || engine.ArgString(args, 7, "NO") != "NO" || engine.ArgString(args, 8, "NO") != "NO" {
-			return nil, fmt.Errorf("only Magma ECB without key meshing or padding is supported")
+		alg := engine.ArgString(args, 4, algorithms[0])
+		mode := engine.ArgString(args, 6, "ECB")
+		padding := engine.ArgString(args, 8, "NO")
+		if engine.ArgString(args, 7, "NO") != "NO" {
+			return nil, fmt.Errorf("key meshing is not supported")
+		}
+		if mode != "ECB" && mode != "CBC" && mode != "CFB" && mode != "OFB" && mode != "CTR" {
+			return nil, fmt.Errorf("unsupported GOST block mode %q", mode)
+		}
+		if padding != "NO" && padding != "PKCS5" && padding != "ZERO" && padding != "BIT" && padding != "RANDOM" {
+			return nil, fmt.Errorf("unsupported GOST padding %q", padding)
 		}
 		key, e := blockciphersBytes(args, 0, "")
 		if e != nil {
 			return nil, e
 		}
-		c, e := blockciphersNewMagma(key)
+		var c cipher.Block
+		switch alg {
+		case algorithms[0]:
+			c, e = blockciphersNewGOST89(key, engine.ArgString(args, 5, "E-TEST"))
+		case algorithms[1]:
+			c, e = blockciphersNewMagma(key)
+		default:
+			return nil, fmt.Errorf("unsupported GOST algorithm %q", alg)
+		}
 		if e != nil {
 			return nil, e
+		}
+		iv, e := blockciphersBytes(args, 1, "")
+		if e != nil {
+			return nil, e
+		}
+		if mode != "ECB" && len(iv) != 8 {
+			return nil, fmt.Errorf("IV must be 8 bytes")
 		}
 		b, e = blockciphersInput(b, engine.ArgString(args, 2, inFmt))
 		if e != nil {
 			return nil, e
 		}
-		if len(b)%8 != 0 {
-			return nil, fmt.Errorf("input length must be a multiple of 8")
+		if mode == "CTR" {
+			if alg != algorithms[0] {
+				return nil, fmt.Errorf("Magma CTR is not supported")
+			}
+			out, e := blockciphersGOSTCounter(ctx, c, b, iv)
+			if e != nil {
+				return nil, e
+			}
+			return blockciphersOutput(out, engine.ArgString(args, 3, outFmt))
 		}
-		out := make([]byte, len(b))
-		for i := 0; i < len(b); i += 8 {
-			if i%65536 == 0 {
-				if e = ctx.Err(); e != nil {
+		blockMode := mode == "ECB" || mode == "CBC"
+		if blockMode && !dec && padding != "NO" && padding != "PKCS5" {
+			n := 8 - len(b)%8
+			if padding != "BIT" && n == 8 {
+				n = 0
+			}
+			p := make([]byte, n)
+			if padding == "BIT" && n > 0 {
+				p[0] = 0x80
+			}
+			if padding == "RANDOM" && n > 0 {
+				if _, e = rand.Read(p); e != nil {
 					return nil, e
 				}
 			}
-			if dec {
-				c.Decrypt(out[i:], b[i:])
-			} else {
-				c.Encrypt(out[i:], b[i:])
+			b = append(b, p...)
+		}
+		out, e := blockciphersApply(ctx, c, b, iv, mode, dec, padding == "PKCS5")
+		if e != nil {
+			return nil, e
+		}
+		if blockMode && dec && padding == "BIT" {
+			i := len(out) - 1
+			for i >= 0 && out[i] == 0 {
+				i--
 			}
+			if i < 0 || out[i] != 0x80 {
+				return nil, fmt.Errorf("invalid bit padding")
+			}
+			out = out[:i]
 		}
 		return blockciphersOutput(out, engine.ArgString(args, 3, outFmt))
 	})})

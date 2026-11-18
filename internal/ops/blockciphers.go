@@ -76,6 +76,10 @@ func registerBlockCiphers(reg *engine.Registry) {
 		blockciphersRegisterLS(reg, dec)
 		blockciphersRegisterWrap(reg, dec)
 		blockciphersRegisterGOST(reg, dec)
+		blockciphersRegisterGOSTWrap(reg, dec)
+		blockciphersRegisterAscon(reg, dec)
+		blockciphersRegisterGeneric(reg, "Twofish", dec, func(k []byte) (cipher.Block, error) { return blockciphersNewTwofish(k) })
+		blockciphersRegisterGeneric(reg, "PRESENT", dec, func(k []byte) (cipher.Block, error) { return blockciphersNewPresent(k) })
 	}
 }
 func blockciphersRegisterBlowfish(reg *engine.Registry, dec bool) {
