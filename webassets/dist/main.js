@@ -408,7 +408,7 @@ function addOperation(id, index) {
         showRecipeError(`Unknown operation: ${id}`);
         return;
     }
-    if (!op.supported || op.flowControl) {
+    if (!op.supported) {
         showRecipeError(`${op.name} is unsupported / 未実装 and cannot be added to the recipe.`);
         return;
     }
@@ -607,8 +607,6 @@ function validateSteps() {
             return `No metadata for operation ${step.id}. Load /api/meta first or remove the step.`;
         if (!op.supported)
             return `${op.name} is unsupported / 未実装 — remove it before baking.`;
-        if (op.flowControl)
-            return `${op.name} uses flow control, which this backend does not implement.`;
     }
     return null;
 }

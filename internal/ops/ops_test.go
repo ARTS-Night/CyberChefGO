@@ -191,8 +191,8 @@ func TestRecipeControl(t *testing.T) {
 		Source: engine.Source{Kind: "text", Text: "x"},
 		Recipe: []engine.Step{{ID: "Fork"}},
 	}, reg, temp)
-	if err == nil || !strings.Contains(err.Error(), "control flow") {
-		t.Fatalf("expected clear control-flow error, got %v", err)
+	if err != nil {
+		t.Fatalf("Fork is implemented and must run on plain input, got %v", err)
 	}
 
 	_, err = engine.Execute(context.Background(), engine.BakeRequest{

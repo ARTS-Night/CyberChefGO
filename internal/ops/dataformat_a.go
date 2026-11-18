@@ -2,5 +2,9 @@ package ops
 
 import "cyberchefgo/internal/engine"
 
-// registerDataFormatA registers: Data format (Base85/92/Bech32/Base, hexdump, charcode, decimal, octal, punycode, quoted-printable and similar). Stub until implemented.
-func registerDataFormatA(reg *engine.Registry) {}
+// registerDataFormatA registers the Data format operations assigned to group A.
+func registerDataFormatA(reg *engine.Registry) {
+	registerDataFormatABases(reg)
+	registerDataFormatABytes(reg)
+	registerDataFormatAText(reg)
+}
