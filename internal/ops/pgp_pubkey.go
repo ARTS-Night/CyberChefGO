@@ -43,7 +43,11 @@ func registerPGPPubKey(reg *engine.Registry) {
 		{"Parse SSH Host Key", []engine.Ingredient{{Name: "Input Format", Type: "option", Value: "Auto", Options: []string{"Auto", "Base64", "Hex"}}}, pgpPubKeySSH},
 	} {
 		s := spec
-		register(reg, engine.Operation{ID: strings.ReplaceAll(s.name, " ", "_"), Name: s.name, Category: "Public Key", Description: s.name, Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "memory", Ingredients: s.ingredients, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
+		description := s.name
+		if strings.Contains(s.name, "PGP") {
+			description += ": RFC 4880 subset; version 4 RSA keys, AES-128/256, SHA-1/SHA-256 and zlib; partial packet lengths, subkeys and other algorithms are unsupported."
+		}
+		register(reg, engine.Operation{ID: strings.ReplaceAll(s.name, " ", "_"), Name: s.name, Category: "Public Key", Description: description, Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "memory", Ingredients: s.ingredients, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 			return transform(ctx, in, func(b []byte) ([]byte, error) { return s.fn(b, args) }), nil
 		}})
 	}
