@@ -62,11 +62,15 @@ func streamciphersJWTKey(s string, private bool) (any, error) {
 	return nil, fmt.Errorf("invalid key")
 }
 func streamciphersJWTSignature(alg, key string, data, sig []byte, verify bool) ([]byte, error) {
-	if alg == "None" || alg == "none" {
-		if verify && len(sig) > 0 {
-			return nil, fmt.Errorf("invalid signature")
+	if strings.EqualFold(alg, "none") {
+		if verify {
+			return nil, fmt.Errorf("unsigned JWT cannot be verified")
 		}
 		return nil, nil
+	}
+	// A PEM key used as an HMAC secret is the classic RS/ES -> HS algorithm confusion attack.
+	if verify && strings.HasPrefix(strings.ToUpper(alg), "HS") && strings.Contains(key, "-----BEGIN") {
+		return nil, fmt.Errorf("refusing to verify an HMAC token with a PEM key")
 	}
 	h, e := streamciphersJWTHash(alg)
 	if e != nil {
@@ -196,7 +200,7 @@ func streamciphersRegisterJWT(r *engine.Registry) {
 		if e = json.Unmarshal(h, &header); e != nil {
 			return nil, e
 		}
-		if header.Alg == "none" {
+		if strings.EqualFold(header.Alg, "none") {
 			return nil, fmt.Errorf("unsigned JWT cannot be verified with a key")
 		}
 		sig, e := base64.RawURLEncoding.DecodeString(parts[2])
