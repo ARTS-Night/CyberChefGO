@@ -45,6 +45,7 @@ const dom = {
   headerInputSize: byId("header-input-size"),
   headerOutputSize: byId("header-output-size"),
   optionsMenu: byId<HTMLDetailsElement>("options-menu"),
+  optTheme: byId<HTMLSelectElement>("opt-theme"),
   optEncoding: byId<HTMLSelectElement>("opt-encoding"),
   optPreview: byId<HTMLInputElement>("opt-preview"),
   optWrap: byId<HTMLInputElement>("opt-wrap"),
@@ -1179,6 +1180,24 @@ function wireRecipeStorage(): void {
 }
 
 function wireOptions(): void {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem("theme");
+  } catch {
+    // Storage may be unavailable; fall back to the system preference.
+  }
+  const theme = saved === "light" || saved === "dark" ? saved : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  dom.optTheme.value = theme;
+  dom.optTheme.addEventListener("change", () => {
+    const theme = dom.optTheme.value === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // Storage may be disabled or full; the theme still applies for this session.
+    }
+  });
   dom.optEncoding.addEventListener("change", () => {
     state.encoding = dom.optEncoding.value as Encoding;
     updateInputBadge();

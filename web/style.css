@@ -413,3 +413,58 @@ body { font:14px/1.4 var(--font); }
 #output-status[data-kind="warn"], #output-status[data-kind="error"] { color:#a04a00; }
 
 #output-html { width: 100%; height: 100%; border: 0; background: white; }
+
+/* Dark workspace */
+:root[data-theme="dark"] {
+  --navy: #202c29; --navy-2: #293a35; --accent: #87c8fa; --accent-dark: #a9d8ff;
+  --bg: #181c20; --pane: #20252a; --pane-2: #181d22; --header-strip: #252c32;
+  --border: #505e69; --border-light: #39434c; --text: #e5ebef; --muted: #b4c1cb;
+  --danger: #ffb4ad; --warn: #ffda91; --ok: #a7e4b8; --unsupported: #bbc4cb;
+  --font: Arial, sans-serif; --mono: Consolas, "Courier New", monospace;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] #banner { background: var(--navy); color: var(--accent); }
+:root[data-theme="dark"] .header-badges #header-status, :root[data-theme="dark"] .header-actions .btn, :root[data-theme="dark"] .header-actions summary { color: var(--accent); }
+:root[data-theme="dark"] .header-actions .btn:hover { background: #34443f; }
+:root[data-theme="dark"] .pane, :root[data-theme="dark"] .io-column, :root[data-theme="dark"] .pane-header, :root[data-theme="dark"] .controls { background: var(--pane); border-color: var(--border); }
+:root[data-theme="dark"] .pane-header h2, :root[data-theme="dark"] .arg-label { color: var(--text); }
+:root[data-theme="dark"] .pane-header .badge, :root[data-theme="dark"] .category > summary .cat-count, :root[data-theme="dark"] .recipe-list > .empty-hint { color: var(--muted); }
+:root[data-theme="dark"] .pane-header .btn, :root[data-theme="dark"] .card-actions .btn, :root[data-theme="dark"] .dialog-head .btn, :root[data-theme="dark"] .control-row #step-btn { color: var(--text); background: transparent; border-color: var(--border); }
+:root[data-theme="dark"] .pane-header .btn:hover, :root[data-theme="dark"] .card-actions .btn:hover, :root[data-theme="dark"] .dialog-head .btn:hover, :root[data-theme="dark"] .control-row #step-btn:hover { color: var(--text); background: #394650; }
+:root[data-theme="dark"] .splitter { background: #303940; }
+:root[data-theme="dark"] .splitter.vertical::after, :root[data-theme="dark"] .splitter.horizontal::after { background: #71808b; }
+:root[data-theme="dark"] .splitter:hover::after, :root[data-theme="dark"] .splitter.active::after, :root[data-theme="dark"] .splitter:focus-visible::after { background: var(--accent); }
+:root[data-theme="dark"] .search-row input, :root[data-theme="dark"] .field select, :root[data-theme="dark"] .field input[type="number"], :root[data-theme="dark"] .arg-control input[type="text"], :root[data-theme="dark"] .arg-control input[type="number"], :root[data-theme="dark"] .arg-control select, :root[data-theme="dark"] .arg-control textarea, :root[data-theme="dark"] .dialog input, :root[data-theme="dark"] .dialog select, :root[data-theme="dark"] .dialog textarea { background: #181d22; color: var(--text); border-color: var(--border); }
+:root[data-theme="dark"] .category { border-color: var(--border-light); }
+:root[data-theme="dark"] .category > summary { background: var(--pane); color: var(--accent); }
+:root[data-theme="dark"] .category > summary:hover { background: #303a43; }
+:root[data-theme="dark"] .op-row { background: #263d4c; color: #c4e4fa; border-color: #405968; }
+:root[data-theme="dark"] .op-row:hover, :root[data-theme="dark"] .op-row.selected { background: #35576c; }
+:root[data-theme="dark"] .op-row.unsupported { color: var(--unsupported); }
+:root[data-theme="dark"] .op-row.unsupported:hover { background: #35444d; }
+:root[data-theme="dark"] .op-star { color: #bdc9d2; }
+:root[data-theme="dark"] .op-star.on, :root[data-theme="dark"] .op-star:hover { color: #ffdc80; }
+:root[data-theme="dark"] .tag, :root[data-theme="dark"] .badge { background: #33424d; color: #e5ebef; border-color: #647785; }
+:root[data-theme="dark"] .tag.unsupported, :root[data-theme="dark"] .badge.bad-error, :root[data-theme="dark"] .bp-btn.on { background: #612d2b; color: #ffd4cf; border-color: #a36762; }
+:root[data-theme="dark"] .tag.flow, :root[data-theme="dark"] .badge.bad-warn { background: #59471f; color: #ffe2a5; border-color: #9c844d; }
+:root[data-theme="dark"] .tag.mode { background: #29465b; color: #d0eaff; border-color: #66869c; }
+:root[data-theme="dark"] .badge.bad-ok { background: #28523a; color: #d5f5df; border-color: #5b9871; }
+:root[data-theme="dark"] .description-panel, :root[data-theme="dark"] .recipe-list, :root[data-theme="dark"] .recipe-card, :root[data-theme="dark"] .io-pane, :root[data-theme="dark"] .io-body { background: var(--pane-2); color: var(--text); border-color: var(--border); }
+:root[data-theme="dark"] .desc-table th, :root[data-theme="dark"] .card-head, :root[data-theme="dark"] .args { background: #293138; border-color: var(--border); }
+:root[data-theme="dark"] .recipe-card:hover, :root[data-theme="dark"] .recipe-card.selected { border-color: var(--accent); }
+:root[data-theme="dark"] .btn { background: #34414b; color: var(--text); border-color: var(--border); }
+:root[data-theme="dark"] .btn:hover:not(:disabled) { background: #485b69; border-color: #899eac; }
+:root[data-theme="dark"] .btn:active:not(:disabled) { background: #586e7d; }
+:root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .control-row #bake-btn { background: #28643e; color: #fff; border-color: #79b68b; }
+:root[data-theme="dark"] .btn.primary:hover:not(:disabled), :root[data-theme="dark"] .control-row #bake-btn:hover:not(:disabled) { background: #347b4e; }
+:root[data-theme="dark"] .pane-header .mode-switch .btn.mode.active { background: #35576c; color: #fff; border-color: #8ab9d6; }
+:root[data-theme="dark"] textarea#input-text, :root[data-theme="dark"] pre#output-text, :root[data-theme="dark"] pre.hex-view { background: var(--pane-2); color: var(--text); }
+:root[data-theme="dark"] textarea#input-text[readonly] { background: #293138; color: var(--text); }
+:root[data-theme="dark"] #output-text:focus { outline-color: var(--accent); }
+:root[data-theme="dark"] .io-status { background: var(--pane); color: var(--text); border-color: var(--border); }
+:root[data-theme="dark"] #output-status[data-kind="warn"], :root[data-theme="dark"] #output-status[data-kind="error"] { color: var(--warn); }
+:root[data-theme="dark"] .dialog, :root[data-theme="dark"] .menu-panel { background: var(--pane-2); color: var(--text); border-color: var(--border); }
+:root[data-theme="dark"] .dialog-head { background: var(--pane); color: var(--text); border-color: var(--border); }
+:root[data-theme="dark"] .error-box { background: #542b29; color: #ffd4cf; border-color: #a36762; }
+:root[data-theme="dark"] .notice { background: #51421f; color: #ffe2a5; border-color: #9c844d; }
+:root[data-theme="dark"] .drop-overlay { background: rgba(30, 65, 88, .9); color: #e5ebef; }

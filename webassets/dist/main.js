@@ -23,6 +23,7 @@ const dom = {
     headerInputSize: byId("header-input-size"),
     headerOutputSize: byId("header-output-size"),
     optionsMenu: byId("options-menu"),
+    optTheme: byId("opt-theme"),
     optEncoding: byId("opt-encoding"),
     optPreview: byId("opt-preview"),
     optWrap: byId("opt-wrap"),
@@ -1095,6 +1096,24 @@ function wireRecipeStorage() {
     });
 }
 function wireOptions() {
+    let saved = null;
+    try {
+        saved = localStorage.getItem("theme");
+    }
+    catch {
+    }
+    const theme = saved === "light" || saved === "dark" ? saved : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    dom.optTheme.value = theme;
+    dom.optTheme.addEventListener("change", () => {
+        const theme = dom.optTheme.value === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+        try {
+            localStorage.setItem("theme", theme);
+        }
+        catch {
+        }
+    });
     dom.optEncoding.addEventListener("change", () => {
         state.encoding = dom.optEncoding.value;
         updateInputBadge();
