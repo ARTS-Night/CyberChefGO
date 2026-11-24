@@ -52,12 +52,12 @@ var hashesAMD6LS = [16]uint{11, 24, 9, 16, 15, 9, 27, 15, 6, 2, 29, 8, 15, 5, 31
 // hashesAMD6Ctx carries the per-hash parameters used by the compression
 // function's "mid" helper.
 type hashesAMD6Ctx struct {
-	d      int      // requested digest size in bits
-	L      int      // maximum tree levels
-	ell    int      // current tree level (1-based)
-	r      int      // round constant truncated to an integer (for the U/V word)
-	rounds int      // number of compression rounds
-	k      int      // key length in bytes, capped at 64
+	d      int       // requested digest size in bits
+	L      int       // maximum tree levels
+	ell    int       // current tree level (1-based)
+	r      int       // round constant truncated to an integer (for the U/V word)
+	rounds int       // number of compression rounds
+	k      int       // key length in bytes, capped at 64
 	K      [8]uint64 // key words (64 bytes)
 }
 
