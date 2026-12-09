@@ -1184,9 +1184,9 @@ function wireOptions(): void {
   try {
     saved = localStorage.getItem("theme");
   } catch {
-    // Storage may be unavailable; fall back to the system preference.
+    // Storage may be unavailable; default to dark.
   }
-  const theme = saved === "light" || saved === "dark" ? saved : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  const theme = saved === "light" || saved === "dark" ? saved : "dark";
   document.documentElement.dataset.theme = theme;
   dom.optTheme.value = theme;
   dom.optTheme.addEventListener("change", () => {

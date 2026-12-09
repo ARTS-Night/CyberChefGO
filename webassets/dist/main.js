@@ -1102,7 +1102,7 @@ function wireOptions() {
     }
     catch {
     }
-    const theme = saved === "light" || saved === "dark" ? saved : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    const theme = saved === "light" || saved === "dark" ? saved : "dark";
     document.documentElement.dataset.theme = theme;
     dom.optTheme.value = theme;
     dom.optTheme.addEventListener("change", () => {

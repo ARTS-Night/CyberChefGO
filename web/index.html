@@ -75,9 +75,11 @@
       <div id="rec-list" class="recipe-list scroll" role="list"></div>
       <div id="recipe-controls" class="controls">
         <div class="control-row">
-          <button type="button" class="btn" id="step-btn" title="Run through the selected step only">Step</button>
-          <button type="button" class="btn primary" id="bake-btn" title="Run the whole recipe">Bake!</button>
-          <label class="check"><input type="checkbox" id="auto-bake" checked><span>Auto Bake</span></label>
+          <div>
+            <button type="button" class="btn" id="step-btn" title="Run through the selected step only">Step</button>
+            <button type="button" class="btn primary" id="bake-btn" title="Run the whole recipe">Bake!</button>
+            <label class="check"><input type="checkbox" id="auto-bake" checked><span>Auto Bake</span></label>
+          </div>
           <span id="bake-status" class="bake-status">Ready</span>
         </div>
         <div id="recipe-error" class="error-box" hidden></div>
