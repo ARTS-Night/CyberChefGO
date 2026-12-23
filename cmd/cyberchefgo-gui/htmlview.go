@@ -36,6 +36,7 @@ func parseHTML(src string) []block {
 	}
 	var out []block
 	var line strings.Builder
+	pixels := maxImagePixels // shared by all images, so many small files cannot exhaust memory
 	flush := func() {
 		if s := strings.TrimSpace(line.String()); s != "" {
 			out = append(out, block{text: s})
@@ -64,7 +65,7 @@ func parseHTML(src string) []block {
 			return
 		case "img":
 			flush()
-			out = append(out, imageBlock(n))
+			out = append(out, imageBlock(n, &pixels))
 			return
 		case "svg":
 			flush()
@@ -101,14 +102,15 @@ func textOf(n *html.Node) string {
 	return b.String()
 }
 
-func imageBlock(n *html.Node) block {
+func imageBlock(n *html.Node, pixels *int) block {
 	for _, a := range n.Attr {
 		if _, data, ok := strings.Cut(a.Val, ";base64,"); a.Key == "src" && ok {
 			raw, err := base64.StdEncoding.DecodeString(data)
 			if err != nil {
 				break
 			}
-			if img := decodeImage(bytes.NewReader(raw)); img != nil {
+			if img := decodeImage(bytes.NewReader(raw), *pixels); img != nil {
+				*pixels -= img.Bounds().Dx() * img.Bounds().Dy()
 				return block{img: img, op: new(paint.ImageOp)}
 			}
 		}

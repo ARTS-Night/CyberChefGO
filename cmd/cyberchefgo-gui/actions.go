@@ -310,17 +310,24 @@ func store(temp *engine.TempStore, name string, r io.Reader) (*fileInput, error)
 		got, _ := io.ReadFull(saved, head)
 		in.head = head[:got]
 		if _, err := saved.Seek(0, io.SeekStart); err == nil {
-			in.img = decodeImage(saved)
+			in.img = decodeImage(saved, maxImagePixels)
 		}
 		_ = saved.Close()
 	}
 	return in, nil
 }
 
+const (
+	maxImagePixels = 16 << 20
+	// shortcut: larger sides can exceed the GPU's texture size, which makes Gio
+	// panic; downscale instead if such images need a preview.
+	maxImageSide = 8192
+)
+
 // decodeImage returns nil for non-images and refuses huge dimensions before allocating.
-func decodeImage(r io.ReadSeeker) image.Image {
+func decodeImage(r io.ReadSeeker, maxPixels int) image.Image {
 	cfg, _, err := image.DecodeConfig(r)
-	if err != nil || int64(cfg.Width)*int64(cfg.Height) > 16<<20 {
+	if err != nil || cfg.Width > maxImageSide || cfg.Height > maxImageSide || cfg.Width*cfg.Height > maxPixels {
 		return nil
 	}
 	if _, err := r.Seek(0, io.SeekStart); err != nil {
