@@ -25,8 +25,17 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install GUI build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libegl-mesa0 libgl1-mesa-dri
+
       - name: Verify Go
         shell: bash
+        env:
+          EGL_PLATFORM: surfaceless
+          LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then

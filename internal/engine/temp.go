@@ -18,6 +18,7 @@ type TempObject struct {
 	Path    string    `json:"-"`
 	Size    int64     `json:"size"`
 	Created time.Time `json:"created"`
+	Keep    bool
 }
 
 // TempStore owns a private directory and all temporary files inside it.
@@ -93,6 +94,15 @@ func (t *TempStore) Get(id string) (*TempObject, bool) {
 	return obj, ok
 }
 
+// Keep exempts an object from expiry, for a desktop session that owns it until replaced.
+func (t *TempStore) Keep(id string) {
+	t.mu.Lock()
+	if obj, ok := t.objects[id]; ok {
+		obj.Keep = true
+	}
+	t.mu.Unlock()
+}
+
 // UpdateSize records the final size of an object.
 func (t *TempStore) UpdateSize(id string, size int64) {
 	t.mu.Lock()
@@ -150,7 +160,7 @@ func (t *TempStore) expiryLoop() {
 			now := time.Now()
 			var expired []string
 			for id, obj := range t.objects {
-				if now.Sub(obj.Created) > 30*time.Minute {
+				if !obj.Keep && now.Sub(obj.Created) > 30*time.Minute {
 					expired = append(expired, id)
 				}
 			}
