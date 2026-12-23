@@ -6,6 +6,7 @@ import (
 
 	"gioui.org/app"
 	"gioui.org/io/event"
+	"golang.org/x/sys/windows"
 )
 
 const (
@@ -14,11 +15,11 @@ const (
 )
 
 var (
-	user32         = syscall.NewLazyDLL("user32.dll")
+	user32         = windows.NewLazySystemDLL("user32.dll")
 	setWindowLong  = user32.NewProc("SetWindowLongPtrW")
 	callWindowProc = user32.NewProc("CallWindowProcW")
 	setWindowPos   = user32.NewProc("SetWindowPos")
-	dwmSetAttr     = syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
+	dwmSetAttr     = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 
 	mainHWND, gioProc uintptr
 )
