@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   verify:
-    name: Format, vet, tests, TypeScript
-    runs-on: ubuntu-latest
+    name: Format, vet, tests, builds
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
@@ -21,18 +21,15 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
       - name: Install GUI build libraries
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libegl-mesa0 libgl1-mesa-dri
 
-      - name: Check gofmt
-        shell: bash
+      - name: Check gofmt, vet and test
+        env:
+          EGL_PLATFORM: surfaceless
+          LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then
@@ -40,61 +37,17 @@ jobs:
             echo "$unformatted"
             exit 1
           fi
-
-      - name: go vet
-        run: go vet ./...
-
-      - name: go test
-        env:
-          EGL_PLATFORM: surfaceless
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: go test ./...
-
-      - name: Install frontend build dependency
-        working-directory: web
-        run: npm install --no-package-lock
-
-      - name: TypeScript check
-        working-directory: web
-        run: npm run check
-
-      - name: Frontend tests
-        working-directory: web
-        run: npm test
-
-      - name: Build embedded UI
-        working-directory: web
-        run: npm run build
-
-  build:
-    name: Build ${{ matrix.os }}
-    needs: verify
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
+          go vet ./...
+          go test ./...
 
       - name: Build
-        shell: bash
         run: |
-          mkdir -p dist
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            go build -trimpath -o dist/cyberchefgo.exe ./cmd/cyberchefgo
-          else
-            go build -trimpath -o dist/cyberchefgo ./cmd/cyberchefgo
-          fi
+          ./build.sh linux
+          ./build.sh windows
 
-      - name: Upload binary
+      - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
-          name: cyberchefgo-${{ matrix.os }}
-          path: dist/cyberchefgo*
+          name: cyberchefgo
+          path: dist/cyberchefgo-*
           if-no-files-found: error

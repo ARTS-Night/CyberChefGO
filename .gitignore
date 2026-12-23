@@ -1,9 +1,6 @@
 # Local reference material copied from upstream CyberChef; not part of this project.
 /research/
 
-# Node build dependencies; generated UI files in webassets/dist are committed.
-/web/node_modules/
-
 # Local build artifacts and temporary files.
 /cyberchefgo
 /cyberchefgo.exe
@@ -12,3 +9,6 @@
 *.test
 *.out
 *.tmp
+
+# Left over from the web version on main.
+/web/node_modules/

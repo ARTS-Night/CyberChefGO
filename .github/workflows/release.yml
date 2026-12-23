@@ -12,7 +12,8 @@ permissions:
 jobs:
   release:
     name: Build and publish tagged release
-    runs-on: ubuntu-latest
+    # The oldest runner, so the Linux binary runs on older distributions.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
@@ -21,18 +22,12 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
       - name: Install GUI build libraries
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libegl-mesa0 libgl1-mesa-dri
 
-      - name: Verify Go
-        shell: bash
+      - name: Check gofmt, vet and test
         env:
           EGL_PLATFORM: surfaceless
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -46,23 +41,13 @@ jobs:
           go vet ./...
           go test ./...
 
-      - name: Build embedded UI
-        working-directory: web
-        run: |
-          npm install --no-package-lock
-          npm run check
-          npm test
-          npm run build
-
       - name: Build release binaries
-        shell: bash
         run: |
-          mkdir -p dist
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/cyberchefgo-linux-amd64 ./cmd/cyberchefgo
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/cyberchefgo-windows-amd64.exe ./cmd/cyberchefgo
+          ./build.sh linux
+          ./build.sh windows
+          cp THIRD_PARTY_NOTICES.md dist/
           cd dist
           sha256sum cyberchefgo-linux-amd64 cyberchefgo-windows-amd64.exe > SHA256SUMS
-          cat SHA256SUMS
 
       - name: Attest build provenance
         if: ${{ vars.ENABLE_ATTESTATION == 'true' }}
@@ -76,11 +61,11 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           gh release create "$GITHUB_REF_NAME" \
             dist/cyberchefgo-linux-amd64 \
             dist/cyberchefgo-windows-amd64.exe \
             dist/SHA256SUMS \
+            dist/THIRD_PARTY_NOTICES.md \
             --title "CyberChefGO $GITHUB_REF_NAME" \
             --generate-notes
