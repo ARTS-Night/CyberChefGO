@@ -6,8 +6,8 @@
 | 版 | 使い方 | ソース |
 |---|---|---|
 | Webページ版 | [ブラウザで開く](https://arts-night.github.io/CyberChefGO/)（サーバー不要、入力は外へ送信されません） | [`pages`](https://github.com/ARTS-Night/CyberChefGO/tree/pages) ブランチ |
-| デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`gui`](https://github.com/ARTS-Night/CyberChefGO/tree/gui) ブランチ |
-| ローカルサーバー版 | ソースからビルド | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
+| デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
+| ローカルサーバー版 | ソースからビルド | [`server`](https://github.com/ARTS-Night/CyberChefGO/tree/server) ブランチ |
 
 CyberChef の基本的な使い方を再実装したデスクトップアプリです。Go と [Gio](https://gioui.org) で書いています。おなじみの **Operations / Recipe / Input / Output** の配置を保っています。ブラウザ、Webサーバー、webview は使いません。
 
