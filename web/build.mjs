@@ -23,5 +23,5 @@ copyFileSync(wasmExec, join(site, "wasm_exec.js"));
 for (const file of ["index.html", "style.css", "worker/worker.js", "worker/memfs.js"]) {
   copyFileSync(join(web, file), join(site, file.split("/").pop()));
 }
-copyFileSync(join(root, "THIRD_PARTY_NOTICES.md"), join(site, "THIRD_PARTY_NOTICES.md"));
+for (const file of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) copyFileSync(join(root, file), join(site, file));
 console.log(`Built ${site}`);
