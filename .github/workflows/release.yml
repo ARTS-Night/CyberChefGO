@@ -45,7 +45,7 @@ jobs:
         run: |
           ./build.sh linux
           ./build.sh windows
-          cp THIRD_PARTY_NOTICES.md dist/
+          cp LICENSE THIRD_PARTY_NOTICES.md dist/
           cd dist
           sha256sum cyberchefgo-linux-amd64 cyberchefgo-windows-amd64.exe > SHA256SUMS
 
@@ -66,6 +66,7 @@ jobs:
             dist/cyberchefgo-linux-amd64 \
             dist/cyberchefgo-windows-amd64.exe \
             dist/SHA256SUMS \
+            dist/LICENSE \
             dist/THIRD_PARTY_NOTICES.md \
             --title "CyberChefGO $GITHUB_REF_NAME" \
             --generate-notes
