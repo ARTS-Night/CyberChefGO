@@ -693,7 +693,7 @@ function validateSteps(): string | null {
   for (const step of state.steps) {
     if (step.disabled) continue;
     const op = state.opById.get(step.id);
-    if (!op) return `No metadata for operation ${step.id}. Load /api/meta first or remove the step.`;
+    if (!op) return `No metadata for operation ${step.id}. Wait for the engine to load, or remove the step.`;
     if (!op.supported) return `${op.name} is unsupported / 未実装 — remove it before baking.`;
   }
   return null;
@@ -831,7 +831,7 @@ function showOutput(response: BakeResponse): void {
       applyViewModes();
     }).catch(() => {
       if (state.latest?.outputId !== id) return;
-      dom.outputNotice.textContent = "server preview is truncated — download for full data";
+      dom.outputNotice.textContent = "preview is truncated — download for full data";
       dom.outputNotice.hidden = false;
     });
   }
@@ -840,7 +840,7 @@ function showOutput(response: BakeResponse): void {
   dom.outputHex.textContent = escapeHexPreview(preview, HEX_DISPLAY_BYTES);
   const notes: string[] = [];
   if (textShown) notes.push(`text view shows the first ${TEXT_DISPLAY_CHARS.toLocaleString()} characters (Hex view shows the first ${formatBytes(HEX_DISPLAY_BYTES)})`);
-  if (response.previewTruncated && !isHTML) notes.push("server preview is truncated — download for full data");
+  if (response.previewTruncated && !isHTML) notes.push("preview is truncated — download for full data");
   dom.outputNotice.textContent = notes.join(" · ");
   dom.outputNotice.hidden = notes.length === 0;
   dom.outputError.hidden = true;
@@ -883,11 +883,11 @@ function clearInput(): void {
 async function loadFile(file: File): Promise<void> {
   invalidateBake();
   if (state.bakeTimer !== null) { window.clearTimeout(state.bakeTimer); state.bakeTimer = null; }
-  setStatus("Uploading…");
+  setStatus("Loading file…");
   const token = ++state.fileLoadToken;
   const max = state.meta?.maxUploadBytes ?? 268435456;
   if (file.size > max) {
-    dom.inputError.textContent = `File is ${formatBytes(file.size)}; upload limit is ${formatBytes(max)}.`;
+    dom.inputError.textContent = `File is ${formatBytes(file.size)}; the limit is ${formatBytes(max)}.`;
     dom.inputError.hidden = false;
     return;
   }
@@ -930,9 +930,9 @@ async function loadFile(file: File): Promise<void> {
     scheduleBake();
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") return;
-    dom.inputError.textContent = `Upload failed: ${messageOf(error)}`;
+    dom.inputError.textContent = `Loading failed: ${messageOf(error)}`;
     dom.inputError.hidden = false;
-    setStatus("Upload failed", "error");
+    setStatus("Loading failed", "error");
   }
 }
 
@@ -1163,13 +1163,13 @@ function wireRecipeStorage(): void {
 
   dom.aboutBtn.addEventListener("click", () => {
     clearChildren(dom.aboutBody);
-    dom.aboutBody.append(el("p", undefined, "CyberChefGO — a low-memory, CyberChef-compatible workbench. All processing runs in the local Go backend; the browser makes no external network requests."));
-    dom.aboutBody.append(el("p", undefined, `Backend: ${state.meta ? state.meta.version : "unknown"}`));
+    dom.aboutBody.append(el("p", undefined, "CyberChefGO — a low-memory, CyberChef-compatible workbench. All processing runs inside this browser (Go compiled to WebAssembly); your data is not sent anywhere."));
+    dom.aboutBody.append(el("p", undefined, `Engine: ${state.meta ? state.meta.version : "unknown"}`));
     if (state.meta) {
       const list = el("ul");
       list.append(
         el("li", undefined, `Supported operations: ${state.ops.filter((op) => op.supported).length} of ${state.ops.length}`),
-        el("li", undefined, `Upload limit: ${formatBytes(state.meta.maxUploadBytes)}`),
+        el("li", undefined, `File size limit: ${formatBytes(state.meta.maxUploadBytes)}`),
         el("li", undefined, `Preview bytes: ${formatBytes(state.meta.previewBytes)}`),
         el("li", undefined, `Auto Bake input limit: ${formatBytes(state.meta.autoBakeInputLimit)}`),
       );
@@ -1369,8 +1369,8 @@ async function loadMeta(): Promise<void> {
   } catch (error) {
     const detail = error instanceof ApiError ? error.message : messageOf(error);
     dom.headerVersion.textContent = "offline";
-    setStatus("meta unavailable", "error");
-    showRecipeError(`Cannot load /api/meta: ${detail}`);
+    setStatus("engine unavailable", "error");
+    showRecipeError(`Cannot load the engine: ${detail}`);
   }
 }
 

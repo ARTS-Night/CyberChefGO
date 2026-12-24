@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 // The compiled module is a self-contained ES module (no runtime imports), so a
 // data: URL lets node:test load it without an extra package.json type field.
-const source = await readFile(new URL("../../webassets/dist/model.js", import.meta.url), "utf8");
+const source = await readFile(new URL("../../dist/site/model.js", import.meta.url), "utf8");
 const model = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const { reorder, defaultArgs, serializeRecipe, parseRecipe, escapeHexPreview } = model;
 

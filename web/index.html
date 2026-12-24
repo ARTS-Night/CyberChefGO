@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- connect-src 'self': nothing typed here can be sent elsewhere, even by a shared recipe link. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; object-src data:; connect-src 'self'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CyberChefGO</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -37,7 +40,7 @@
             <input id="opt-preview" type="number" min="1024" max="1048576" step="1024" value="262144">
           </label>
           <label class="field inline"><input id="opt-wrap" type="checkbox" checked><span>Word wrap in text views</span></label>
-          <div class="menu-note">Auto Bake limit and upload limits come from <code>/api/meta</code>.</div>
+          <div class="menu-note">Large inputs pause Auto Bake; press Bake! to run them.</div>
         </div>
       </details>
       <button type="button" class="btn" id="about-btn">About</button>

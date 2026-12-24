@@ -2,16 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [pages]
   pull_request:
-    branches: [main]
+    branches: [pages]
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    name: Format, vet, tests, TypeScript
+    name: Format, vet, tests, site build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,8 +25,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Check gofmt
-        shell: bash
+      - name: Check gofmt, vet and test
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then
@@ -34,58 +33,19 @@ jobs:
             echo "$unformatted"
             exit 1
           fi
+          go vet ./...
+          go test ./...
 
-      - name: go vet
-        run: go vet ./...
-
-      - name: go test
-        run: go test ./...
-
-      - name: Install frontend build dependency
+      - name: Build and test the site
         working-directory: web
-        run: npm install --no-package-lock
-
-      - name: TypeScript check
-        working-directory: web
-        run: npm run check
-
-      - name: Frontend tests
-        working-directory: web
-        run: npm test
-
-      - name: Build embedded UI
-        working-directory: web
-        run: npm run build
-
-  build:
-    name: Build ${{ matrix.os }}
-    needs: verify
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Build
-        shell: bash
         run: |
-          mkdir -p dist
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            go build -trimpath -o dist/cyberchefgo.exe ./cmd/cyberchefgo
-          else
-            go build -trimpath -o dist/cyberchefgo ./cmd/cyberchefgo
-          fi
+          npm install --no-package-lock
+          npm run build
+          npm test
+          cd .. && GOOS=js GOARCH=wasm go vet ./cmd/wasm
 
-      - name: Upload binary
+      - name: Upload site
         uses: actions/upload-artifact@v4
         with:
-          name: cyberchefgo-${{ matrix.os }}
-          path: dist/cyberchefgo*
-          if-no-files-found: error
+          name: site
+          path: dist/site

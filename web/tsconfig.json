@@ -6,7 +6,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true,
     "rootDir": "src",
-    "outDir": "../webassets/dist",
+    "outDir": "../dist/site",
     "noEmitOnError": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
