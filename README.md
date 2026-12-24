@@ -9,21 +9,21 @@
 | デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`gui`](https://github.com/ARTS-Night/CyberChefGO/tree/gui) ブランチ |
 | ローカルサーバー版 | ソースからビルド | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
 
-A local-only, single-binary, low-memory reimplementation of the core CyberChef workflow. It keeps the familiar **Operations / Recipe / Input / Output** layout but uses a small vanilla TypeScript frontend and a Go streaming backend instead of shipping the official web application.
+CyberChef の基本的な使い方を再実装した、手元で動かすための省メモリな単体バイナリです。おなじみの **Operations / Recipe / Input / Output** の配置を保ちつつ、公式のWebアプリは同梱せず、小さな TypeScript の画面と、ストリーム処理をする Go のバックエンドで作っています。
 
-The UI is served from an embedded filesystem; there are no runtime Node.js, Python, or browser-extension dependencies.
+画面は実行ファイルに埋め込んだファイルから配信します。実行時に Node.js、Python、ブラウザ拡張は必要ありません。
 
-## Status
+## 状況
 
-This is a working v0.2 implementation: nearly all official operations, but not a pixel-for-pixel CyberChef clone.
+v0.2 系の実装で、実際に使えます。公式の操作はほぼそろっていますが、CyberChef を画素単位で再現したものではありません。
 
-- 508 operation entries are catalogued (the official names plus a few aliases).
-- 506 are implemented; 2 are not: Optical Character Recognition (placeholder only) and Snefru (OPERATIONS.md has the current, generated list). Everything is written with the Go standard library only: no third-party modules.
-- `SHA256` and `SHA512` are CyberChefGO convenience aliases for fixed-size `SHA2`.
-- See [OPERATIONS.md](OPERATIONS.md) for the generated status matrix (`go run ./tools/genops`) and compatibility notes.
-- See [DESIGN.md](DESIGN.md) for verified upstream research, architecture, and deliberate deviations.
+- 操作は508件を掲載しています（公式の名前と、いくつかの別名）。
+- 506件を実装済みです。未実装の2件は Optical Character Recognition（枠だけ）と Snefru です（最新の自動生成一覧は OPERATIONS.md）。すべて Go の標準ライブラリだけで書いていて、外部モジュールはありません。
+- `SHA256` と `SHA512` は、長さを固定した `SHA2` の、CyberChefGO 独自の別名です。
+- 対応状況の一覧と互換性の注意は [OPERATIONS.md](OPERATIONS.md)（`go run ./tools/genops` で生成）にあります。
+- 本家の調査結果、設計、意図的に変えた点は [DESIGN.md](DESIGN.md) にあります。
 
-## Quick start
+## はじめ方
 
 ### ソースからビルド
 
@@ -69,47 +69,47 @@ cd web
 npm install --no-package-lock
 npm run check
 npm test
-npm run build     # refreshes ../webassets/dist
+npm run build     # ../webassets/dist を更新
 cd ..
 ```
 
 その後、上記のビルドスクリプトを実行してください。
 
-Flags:
+### 起動オプション
 
-| Flag | Default | Meaning |
+| オプション | 既定値 | 意味 |
 |---|---:|---|
-| `-host` | `127.0.0.1` | Listen address. Non-loopback values are rejected. |
-| `-port` | `8080` | Listen port. |
-| `-open` | `true` | Open the default browser on Windows. Ignored elsewhere. |
+| `-host` | `127.0.0.1` | 待ち受けアドレス。ループバック以外は拒否します。 |
+| `-port` | `8080` | 待ち受けポート。 |
+| `-open` | `true` | Windows で既定のブラウザを開きます。他のOSでは無視します。 |
 
-Temporary files are written under a private `os.TempDir()/cyberchefgo-*` directory, removed on exit, and expired after 30 minutes if a process is left running.
+一時ファイルは `os.TempDir()/cyberchefgo-*` の専用ディレクトリに書きます。終了時に削除し、動かし続けている場合も30分で期限切れにします。
 
-## UI workflow
+## 画面の操作
 
-1. Search or browse operations in the left column, then double-click or drag one into the recipe. Press Enter in the search box to add the selected or first result.
-2. Enable/disable, duplicate, reorder, or breakpoint steps in the middle column.
-3. Type input or load/drop a file in the upper-right pane.
-4. Press **Bake!**, enable **Auto Bake**, or use **Step** to stop after a selected operation.
-5. Copy, save, or move the output back to input from the lower-right pane.
+1. 左の列で操作を探し、ダブルクリックかドラッグでレシピに追加します。検索欄で Enter を押すと、選択中か先頭の結果を追加します。
+2. 中央の列で、ステップの有効・無効、複製、並べ替え、ブレークポイントを設定します。
+3. 右上の欄に入力するか、ファイルを読み込むかドロップします。
+4. **Bake!** を押すか、**Auto Bake** をオンにするか、**Step** で選んだ操作の後で止めます。
+5. 右下の欄から、出力をコピー、保存、または入力へ戻します。
 
-Ingredient controls are generated from the Go operation metadata; there is no per-operation frontend code.
+引数の入力欄は Go の操作定義から生成しています。操作ごとの画面のコードはありません。
 
 ## HTTP API
 
-All requests must use a loopback `Host`, and an `Origin` header must also be loopback.
+すべてのリクエストはループバックの `Host` が必要です。`Origin` ヘッダーがある場合もループバックに限ります。
 
-| Method | Path | Purpose |
+| メソッド | パス | 用途 |
 |---|---|---|
-| `GET` | `/api/health` | Liveness and version. |
-| `GET` | `/api/meta` | Operations, ingredients, categories, and limits. |
-| `POST` | `/api/bake` | Execute a recipe. |
-| `POST` | `/api/upload` | Multipart `file` field; returns `{id,size,name}`. |
-| `GET` | `/api/output/{id}` | Download the full spooled output. |
-| `DELETE` | `/api/upload/{id}` | Remove an uploaded file. |
-| `GET` | `/api/stats` | Go heap/goroutine counters for diagnostics. |
+| `GET` | `/api/health` | 稼働確認とバージョン。 |
+| `GET` | `/api/meta` | 操作、引数、分類、上限。 |
+| `POST` | `/api/bake` | レシピを実行。 |
+| `POST` | `/api/upload` | multipart の `file` フィールド。`{id,size,name}` を返します。 |
+| `GET` | `/api/output/{id}` | 出力の全体をダウンロード。 |
+| `DELETE` | `/api/upload/{id}` | アップロードしたファイルを削除。 |
+| `GET` | `/api/stats` | 診断用の Go のヒープと goroutine の数値。 |
 
-Example bake request:
+リクエストの例：
 
 ```json
 {
@@ -120,7 +120,7 @@ Example bake request:
 }
 ```
 
-Example response fields:
+レスポンスの主な項目の例：
 
 ```json
 {
@@ -136,90 +136,87 @@ Example response fields:
 }
 ```
 
-For a file source, upload it first, then use `{"kind":"file","id":"<upload id>"}`. Only a bounded preview is returned by `/api/bake`; always use `/api/output/{id}` for the complete bytes.
+ファイルを入力にする場合は、先にアップロードしてから `{"kind":"file","id":"<upload id>"}` を指定します。`/api/bake` は上限つきのプレビューだけを返すので、全体は必ず `/api/output/{id}` から取得してください。
 
-Only one bake runs at a time. The frontend aborts obsolete requests immediately and ignores responses from older generations. Bakes are capped at 60 seconds.
+同時に実行する処理は1つだけです。画面は古いリクエストをすぐに中止し、古い世代の応答を無視します。1回の処理は60秒が上限です。
 
-## Memory design
+## メモリの使い方
 
-- Operation pipelines are `io.Reader`-based and use a fixed 32 KiB buffer.
-- `PipeTransform` adds a 32 KiB buffered writer so byte-at-a-time operations do not create one blocking pipe handoff per byte.
-- Output is always spooled to a temporary file. The browser receives only a preview (default 256 KiB, maximum 1 MiB).
-- Find/Replace and regex operation semantics require whole-input processing; those operations materialize to a temporary file and are capped at 32 MiB.
-- Auto Bake uses a 300 ms debounce and pauses above the server-provided 4 MiB input limit. For enabled materializing operations it pauses above 256 KiB; the output status explains why and manual Bake remains available.
+- 操作のパイプラインは `io.Reader` でつながり、32 KiB の固定バッファを使います。
+- `PipeTransform` は 32 KiB のバッファ付き書き込みを加え、1バイトずつ処理する操作が毎回パイプの受け渡しで止まらないようにします。
+- 出力は必ず一時ファイルに書き出します。ブラウザにはプレビューだけを渡します（既定 256 KiB、最大 1 MiB）。
+- Find/Replace と正規表現の操作は、仕様上、入力全体を処理する必要があります。これらは一時ファイルに書き出し、32 MiB が上限です。
+- Auto Bake は 300 ms 待ってから実行し、サーバーが示す入力上限 4 MiB を超えると一時停止します。入力全体を読む操作が有効な場合は 256 KiB を超えると停止します。理由は出力の状態欄に表示し、手動の Bake は使えます。
 
-### Measured results
+### 測定結果
 
-Measured on a Windows 11 Pro host with Go 1.27.4 and the locally built `cyberchefgo.exe`. Process working set was sampled every 20 ms during each request; Go heap values came from `/api/stats` after completion. These are single-run observations, not a guarantee or a benchmark comparison.
+Windows 11 Pro、Go 1.27.4、手元でビルドした `cyberchefgo.exe` で測定しました。各リクエスト中にプロセスのワーキングセットを20 msごとに記録し、Go のヒープは完了後に `/api/stats` から取得しています。1回ずつの観測値で、性能の保証や比較ベンチマークではありません。
 
-| Scenario | Input / output | Peak working set | Go heap after | Time |
+| 条件 | 入力 / 出力 | 最大ワーキングセット | 完了後のGoヒープ | 時間 |
 |---|---|---:|---:|---:|
-| 64 MiB multipart upload | 64 MiB stored to temp | 9.41 MiB | 0.98 MiB | not recorded |
-| `To_Base64` on uploaded file | 64 MiB → 85.33 MiB | 17.2 MiB | 1.55 MiB | 2,413 ms |
-| `Find_/_Replace` (materialize) | 16 MiB → 16 MiB | 40.33 MiB | 28.36 MiB | 141 ms |
+| 64 MiB の multipart アップロード | 64 MiB を一時ファイルに保存 | 9.41 MiB | 0.98 MiB | 未記録 |
+| アップロードしたファイルに `To_Base64` | 64 MiB → 85.33 MiB | 17.2 MiB | 1.55 MiB | 2,413 ms |
+| `Find_/_Replace`（全体を読み込む） | 16 MiB → 16 MiB | 40.33 MiB | 28.36 MiB | 141 ms |
 
-The stream case stays far below the input size. The materialize case is the deliberate exception: it reads the whole input into memory to preserve CyberChef replacement semantics.
+ストリーム処理の使用量は、入力サイズよりずっと小さく収まります。全体を読み込む条件は意図した例外で、CyberChef の置換の挙動を保つために入力全体をメモリに読みます。
 
-## Tests and CI
+## テストと CI
 
-Verified locally:
+手元で確認した内容：
 
 ```text
-gofmt -l .            no output
+gofmt -l .            出力なし
 go vet ./...          PASS
-go test ./...         PASS (engine, 506 operations, HTTP API/job manager)
+go test ./...         PASS（エンジン、506操作、HTTP API とジョブ管理）
 npm run check         PASS
 npm test --prefix web PASS (5/5)
-exe (build.ps1)        12.3 MiB; /api/health, /api/meta (508 ops, 506 supported), bake SGVsbG8= -> From Base64 -> To Hex = 48656c6c6f, UI served (HTTP 200)
+exe (build.ps1)       12.3 MiB。/api/health、/api/meta（508操作、506対応）、bake SGVsbG8= -> From Base64 -> To Hex = 48656c6c6f、画面の配信 (HTTP 200)
 npm run build         PASS
 ```
 
-The Windows `.exe` built with `build.ps1` was started and checked over HTTP, and the UI was driven with Playwright (15/15 checks, plus a smoke bake of every supported operation with no panics). Earlier end-to-end coverage: health, metadata, text bake, multipart upload, file-source bake, output download, stats, foreign `Host` rejection, and a control-flow error response.
+`build.ps1` でビルドした Windows の `.exe` を起動して HTTP で確認し、画面は Playwright で操作しました（15/15 の確認と、対応する全操作の簡易実行で panic なし）。それ以前の通し確認では、稼働確認、メタデータ、テキストの処理、multipart アップロード、ファイル入力の処理、出力のダウンロード、統計、外部の `Host` の拒否、制御フローのエラー応答を確認しています。
 
-GitHub Actions (this branch):
+GitHub Actions（このブランチ）：
 
-- `.github/workflows/ci.yml`: gofmt, vet, Go tests, TypeScript check, frontend tests, UI build, and Windows/Linux builds.
-- `.github/workflows/release.yml`: runs on `v*` tags only, builds Linux and Windows binaries, writes `SHA256SUMS`, optionally creates build provenance when the repository variable `ENABLE_ATTESTATION` is `true`, and publishes a GitHub release.
+- `.github/workflows/ci.yml`: gofmt、vet、Go のテスト、TypeScript の型検査、画面のテスト、画面のビルド、Windows/Linux のビルド。
+- `.github/workflows/release.yml`: `v*` タグでのみ実行します。Linux と Windows の実行ファイルをビルドし、`SHA256SUMS` を作り、リポジトリ変数 `ENABLE_ATTESTATION` が `true` ならビルドの来歴証明を付けて、GitHub のリリースを公開します。
 
-## Security and limits
+## セキュリティと上限
 
-- Listens on loopback by default and refuses non-loopback `-host` values.
-- Rejects non-loopback `Host` and `Origin` headers.
-- Strict CSP: `default-src 'self'`; no external network calls from the backend or UI.
-- No access logs; input text, keys, recipes, and results are not logged.
-- Limits: JSON request 8 MiB, upload 256 MiB, output 512 MiB, text input 8 MiB, recipe 256 steps, bake 60 seconds, decompression expansion 100× / 512 MiB.
-- Temp files use private permissions and are cleaned up on exit/expiry.
+- 既定でループバックだけを待ち受け、ループバック以外の `-host` を拒否します。
+- ループバック以外の `Host` と `Origin` ヘッダーを拒否します。
+- 厳しい CSP（`default-src 'self'`）を使い、バックエンドも画面も外部と通信しません。
+- アクセスログはありません。入力、鍵、レシピ、結果は記録しません。
+- 上限: JSON リクエスト 8 MiB、アップロード 256 MiB、出力 512 MiB、テキスト入力 8 MiB、レシピ 256 ステップ、処理 60 秒、展開の膨張率 100倍 / 512 MiB。
+- 一時ファイルは本人だけが読める権限で作り、終了時や期限切れで削除します。
 
-## Known limitations
+## 既知の制限
 
-- A few operations are implemented as documented subsets (for example XPath, Jsonata, PGP, Magic, Parse User Agent); OCR and Snefru are not implemented; JavaScript Beautify and JavaScript Parser are best-effort subsets. See OPERATIONS.md.
-- Regex uses Go RE2, not XRegExp. Lookahead, backreferences, recursion, and XRegExp-specific syntax are unsupported.
-- `Regular expression` outputs a plain `offset<TAB>match` list, not official HTML highlights.
-- `JSON Beautify` with `Sort Object Keys` re-encodes through Go's JSON encoder; key order and number formatting may differ from official CyberChef.
-- `URL Decode` fallback behavior differs from the official operation; `Gzip` filename/comment options and Zlib Inflate buffer-tuning options are accepted but ignored.
-- No multi-input tabs, theme editor, syntax highlighting, byte-highlight linkage, full deep-link synchronization, or pixel-perfect official appearance.
-- Windows auto-opens the browser only on Windows; other platforms print the URL.
+- 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。OCR と Snefru は未実装です。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
+- 正規表現は XRegExp ではなく Go の RE2 です。先読み・後読み、後方参照、再帰、XRegExp 独自の構文は使えません。
+- `Regular expression` の出力は `offset<TAB>match` の単純な一覧で、本家のHTMLハイライトではありません。
+- `Sort Object Keys` を指定した `JSON Beautify` は、Go の JSON エンコーダで組み直します。キーの順序や数値の書式が本家と異なる場合があります。
+- `URL Decode` の代替処理は本家と異なります。`Gzip` のファイル名・コメントと、Zlib Inflate のバッファ調整の指定は、受け付けますが無視します。
+- 複数入力のタブ、テーマ編集、構文の色分け、バイト位置の連動ハイライト、ディープリンクの完全な同期はありません。見た目も本家と完全には一致しません。
+- ブラウザの自動起動は Windows のみです。他のOSでは URL を表示します。
 
-Unverified behavior is not claimed as compatible. Check [OPERATIONS.md](OPERATIONS.md) before relying on a specific operation.
+未確認の挙動を互換とは主張しません。特定の操作に頼る前に [OPERATIONS.md](OPERATIONS.md) を確認してください。
 
-## Repository layout
+## リポジトリの構成
 
 ```text
-cmd/cyberchefgo/      executable entry point and browser opening
-internal/engine/       registry, streams, recipe executor, limits, temp store
-internal/ops/          implemented operations and unsupported stubs
-internal/catalog/      generated official operation snapshot
-internal/server/       HTTP API and security middleware
-web/src/               vanilla TypeScript UI source
-webassets/dist/        embedded, built UI
-tools/                 catalog generation from the official Categories.json
+cmd/cyberchefgo/       実行ファイルの入口とブラウザの起動
+internal/engine/       操作の登録、ストリーム、レシピ実行、上限、一時ファイル
+internal/ops/          実装済みの操作と未対応の枠
+internal/catalog/      公式の操作一覧から生成したデータ
+internal/server/       HTTP API とセキュリティの処理
+web/src/               フレームワークなしの TypeScript の画面のソース
+webassets/dist/        埋め込むビルド済みの画面
+tools/                 公式の Categories.json から一覧を生成
 ```
-
-## Attribution
-
-Operation names, categories, and descriptions were researched from GCHQ CyberChef, which is Apache-2.0 licensed Crown Copyright. No official JavaScript, CSS, or fonts are bundled, and the builds contain no official images; the source tree includes two CyberChef QR test images used only by tests. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## ライセンス
 
 [Apache License 2.0](LICENSE)（本家 CyberChef と同じライセンス）です。Copyright 2026 ARTS-Night。
-CyberChef 由来の内容と利用ライブラリのライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
+
+操作名、分類、説明文は GCHQ CyberChef（Apache-2.0、Crown Copyright）を参考にしています。公式の JavaScript、CSS、フォントは同梱していません。配布するビルドに公式の画像は含まれませんが、ソースにはテスト専用の CyberChef の QR テスト画像が2枚あります。CyberChef 由来の内容と利用ライブラリのライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
