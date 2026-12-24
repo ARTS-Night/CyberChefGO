@@ -9,24 +9,24 @@
 | デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`gui`](https://github.com/ARTS-Night/CyberChefGO/tree/gui) ブランチ |
 | ローカルサーバー版 | ソースからビルド | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
 
-A local desktop GUI reimplementation of the core CyberChef workflow, written in Go with [Gio](https://gioui.org). It keeps the familiar **Operations / Recipe / Input / Output** layout. There is no browser, web server or webview.
+CyberChef の基本的な使い方を再実装したデスクトップアプリです。Go と [Gio](https://gioui.org) で書いています。おなじみの **Operations / Recipe / Input / Output** の配置を保っています。ブラウザ、Webサーバー、webview は使いません。
 
-## Status
+## 状況
 
-This is a working v0.3 implementation: nearly all official operations, but not a pixel-for-pixel CyberChef clone.
+v0.3 系の実装で、実際に使えます。公式の操作はほぼそろっていますが、CyberChef を画素単位で再現したものではありません。
 
-- 508 operation entries are catalogued (the official names plus a few aliases).
-- 506 are implemented; 2 are not: Optical Character Recognition (placeholder only) and Snefru (OPERATIONS.md has the current, generated list). Operations use the Go standard library only; the GUI uses Gio.
-- `SHA256` and `SHA512` are CyberChefGO convenience aliases for fixed-size `SHA2`.
-- See [OPERATIONS.md](OPERATIONS.md) for the generated status matrix (`go run ./tools/genops`) and compatibility notes.
-- See [DESIGN.md](DESIGN.md) for verified upstream research, architecture, and deliberate deviations.
+- 操作は508件を掲載しています（公式の名前と、いくつかの別名）。
+- 506件を実装済みです。未実装の2件は Optical Character Recognition（枠だけ）と Snefru です（最新の自動生成一覧は OPERATIONS.md）。操作は Go の標準ライブラリだけで、画面は Gio で作っています。
+- `SHA256` と `SHA512` は、長さを固定した `SHA2` の、CyberChefGO 独自の別名です。
+- 対応状況の一覧と互換性の注意は [OPERATIONS.md](OPERATIONS.md)（`go run ./tools/genops` で生成）にあります。
+- 本家の調査結果、設計、意図的に変えた点は [DESIGN.md](DESIGN.md) にあります。
 
-## Quick start
+## はじめ方
 
-Download a binary from the GitHub release and verify it with `SHA256SUMS`.
+GitHub のリリースから実行ファイルをダウンロードし、`SHA256SUMS` で確認してください。
 
-- **Windows**: run `cyberchefgo-windows-amd64.exe`.
-- **Linux** (X11 or Wayland): `chmod +x cyberchefgo-linux-amd64 && ./cyberchefgo-linux-amd64`. It needs the usual desktop libraries (Wayland, X11, xkbcommon, EGL, Xcursor, Xfixes, Vulkan loader).
+- **Windows**: `cyberchefgo-windows-amd64.exe` を実行します。
+- **Linux**（X11 または Wayland）: `chmod +x cyberchefgo-linux-amd64 && ./cyberchefgo-linux-amd64`。一般的なデスクトップ用ライブラリが必要です（Wayland、X11、xkbcommon、EGL、Xcursor、Xfixes、Vulkan ローダー）。
 
 ### ソースからビルド
 
@@ -47,56 +47,53 @@ Linux版のビルドには開発用ライブラリが必要です（Debian/Ubunt
 sudo apt-get install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
 ```
 
-## Using it
+## 使い方
 
-1. Search or browse operations on the left, then double-click or drag one into the recipe.
-2. Type into Input, open a file, or drop one onto the window.
-3. Press **BAKE!** (Ctrl+Enter), leave **Auto Bake** on, or use **Step**.
-4. Copy, save, or move the output back to input.
+1. 左の一覧で操作を探し、ダブルクリックかドラッグでレシピに追加します。
+2. Input に入力するか、ファイルを開くか、ウィンドウにドロップします。
+3. **BAKE!**（Ctrl+Enter）を押すか、**Auto Bake** をオンのままにするか、**Step** を使います。
+4. 出力はコピー、保存、または入力へ戻せます。
 
-Ctrl+F searches, Ctrl+O opens, Ctrl+S saves, Esc closes dialogs.
+Ctrl+F で検索、Ctrl+O で開く、Ctrl+S で保存、Esc でダイアログを閉じます。
 
-## Memory design
+## メモリの使い方
 
-Operation pipelines are `io.Reader`-based and output is spooled to a private temporary directory, which is removed on exit. The views show only the start of large data (64 KiB as text, 16 KiB as hex); Save writes all of it.
+操作のパイプラインは `io.Reader` でつながり、出力は専用の一時ディレクトリに書き出します。このディレクトリは終了時に削除します。大きなデータは、画面には先頭だけを表示します（テキストは64 KiB、Hexは16 KiB）。Save は全体を保存します。
 
-## Tests
+## テスト
 
 ```sh
 go vet ./...
 go test ./...
 ```
 
-## Known limitations
+## 既知の制限
 
-- A few operations are implemented as documented subsets (for example XPath, Jsonata, PGP, Magic, Parse User Agent); OCR and Snefru are not implemented; JavaScript Beautify and JavaScript Parser are best-effort subsets. See OPERATIONS.md.
-- Regex uses Go RE2, not XRegExp. Lookahead, backreferences, recursion, and XRegExp-specific syntax are unsupported.
-- `Regular expression` outputs a plain `offset<TAB>match` list, not official HTML highlights.
-- `JSON Beautify` with `Sort Object Keys` re-encodes through Go's JSON encoder; key order and number formatting may differ from official CyberChef.
-- `URL Decode` fallback behavior differs from the official operation; `Gzip` filename/comment options and Zlib Inflate buffer-tuning options are accepted but ignored.
-- No multi-input tabs, theme editor, syntax highlighting, byte-highlight linkage, full deep-link synchronization, or pixel-perfect official appearance.
-- The HTML view is simplified: text, tables, images and simple SVG charts. No CSS, scripts or PDF.
-- No screen reader support.
-- Japanese input on Linux X11 is supported by upstream Gio for IBus only; Fcitx is untested.
-- Only the first of several dropped files is opened.
+- 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。OCR と Snefru は未実装です。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
+- 正規表現は XRegExp ではなく Go の RE2 です。先読み・後読み、後方参照、再帰、XRegExp 独自の構文は使えません。
+- `Regular expression` の出力は `offset<TAB>match` の単純な一覧で、本家のHTMLハイライトではありません。
+- `Sort Object Keys` を指定した `JSON Beautify` は、Go の JSON エンコーダで組み直します。キーの順序や数値の書式が本家と異なる場合があります。
+- `URL Decode` の代替処理は本家と異なります。`Gzip` のファイル名・コメントと、Zlib Inflate のバッファ調整の指定は、受け付けますが無視します。
+- 複数入力のタブ、テーマ編集、構文の色分け、バイト位置の連動ハイライト、ディープリンクの完全な同期はありません。見た目も本家と完全には一致しません。
+- HTML表示は簡易版です（文章、表、画像、単純なSVGグラフ）。CSS、スクリプト、PDFには対応しません。
+- スクリーンリーダーには対応していません。
+- Linux の X11 での日本語入力は、Gio 本体の対応が IBus のみです。Fcitx は未確認です。
+- 複数のファイルをドロップした場合、開くのは最初の1つだけです。
 
-## Repository layout
+## リポジトリの構成
 
 ```text
-cmd/cyberchefgo/       the GUI
-internal/engine/       registry, streams, recipe executor, limits, temp store
-internal/ops/          implemented operations and unsupported stubs
-internal/catalog/      generated official operation snapshot
-third_party/gio/       Gio (upstream main e415f053) plus X11/Wayland file drops
-                       and a fix for redraw requests lost mid-frame
-tools/                 catalog generation from the official Categories.json
+cmd/cyberchefgo/       画面（GUI）
+internal/engine/       操作の登録、ストリーム、レシピ実行、上限、一時ファイル
+internal/ops/          実装済みの操作と未対応の枠
+internal/catalog/      公式の操作一覧から生成したデータ
+third_party/gio/       Gio（本家 main の e415f053）に、X11/Wayland のファイル
+                       ドロップと、描画中の再描画要求が失われる不具合の修正を追加
+tools/                 公式の Categories.json から一覧を生成
 ```
-
-## Attribution
-
-Operation names, categories, and descriptions were researched from GCHQ CyberChef, which is Apache-2.0 licensed Crown Copyright. No official JavaScript, CSS, or fonts are bundled, and the builds contain no official images; the source tree includes two CyberChef QR test images used only by tests. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## ライセンス
 
 [Apache License 2.0](LICENSE)（本家 CyberChef と同じライセンス）です。Copyright 2026 ARTS-Night。
-CyberChef 由来の内容と利用ライブラリのライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
+
+操作名、分類、説明文は GCHQ CyberChef（Apache-2.0、Crown Copyright）を参考にしています。公式の JavaScript、CSS、フォントは同梱していません。配布するビルドに公式の画像は含まれませんが、ソースにはテスト専用の CyberChef の QR テスト画像が2枚あります。CyberChef 由来の内容と利用ライブラリのライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
