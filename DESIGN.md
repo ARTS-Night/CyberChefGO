@@ -1,6 +1,6 @@
 # CyberChefGO 設計書 (v0.1)
 
-> この `pages` ブランチは WebAssembly 版です。以下の HTTP サーバーに関する記述は `main` ブランチのもので、エンジンとパイプラインの設計は同じです。現在の構成は README を参照してください。
+> この `pages` ブランチは WebAssembly 版です。以下の HTTP サーバーに関する記述は `server` ブランチのもので、エンジンとパイプラインの設計は同じです。現在の構成は README を参照してください。
 
 ## 1. 調査結果（公式 CyberChef）
 
