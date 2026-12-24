@@ -1,8 +1,14 @@
 # CyberChefGO
 
-A local desktop GUI reimplementation of the core CyberChef workflow, written in Go with [Gio](https://gioui.org). It keeps the familiar **Operations / Recipe / Input / Output** layout. There is no browser, web server or webview.
+| 版 | 使い方 | ソース |
+|---|---|---|
+| Webページ版 | [ブラウザで開く](https://arts-night.github.io/CyberChefGO/)（サーバー不要、入力は外へ送信されません） | [`pages`](https://github.com/ARTS-Night/CyberChefGO/tree/pages) ブランチ |
+| デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`gui`](https://github.com/ARTS-Night/CyberChefGO/tree/gui) ブランチ |
+| ローカルサーバー版 | ソースからビルド | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
 
-The earlier web version is on the `main` branch.
+CyberChefGO は GCHQ CyberChef の非公式な再実装です。GCHQ とは関係ありません。
+
+A local desktop GUI reimplementation of the core CyberChef workflow, written in Go with [Gio](https://gioui.org). It keeps the familiar **Operations / Recipe / Input / Output** layout. There is no browser, web server or webview.
 
 ## Status
 
