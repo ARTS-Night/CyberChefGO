@@ -36,7 +36,7 @@ type (
 
 const (
 	bold    = font.Bold
-	version = "0.3.0"
+	version = "0.3.1"
 )
 
 func rgb(v uint32) color.NRGBA { return color.NRGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
@@ -294,7 +294,7 @@ func (u *ui) banner(gtx C) D {
 	}
 	return boxed(full(gtx), u.colors.banner, pad(4, func(gtx C) D {
 		return row(gtx,
-			layout.Rigid(pad(4, u.label("CyberChefGO", u.colors.accent, 14).Layout)),
+			layout.Rigid(pad(4, u.label("CyberChefGO (unofficial)", u.colors.accent, 14).Layout)),
 			layout.Flexed(1, func(gtx C) D {
 				l := u.label(u.status, status, 12)
 				l.MaxLines, l.Alignment = 1, text.Middle

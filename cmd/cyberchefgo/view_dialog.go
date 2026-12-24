@@ -227,6 +227,8 @@ func (u *ui) dialogBody(gtx C) D {
 		add(material.CheckBox(u.th, &u.wrap, "Word wrap in text views").Layout)
 	case "about":
 		text("CyberChefGO — a low-memory, CyberChef-compatible workbench. All processing runs inside this program; it makes no network requests.")
+		text("Unofficial reimplementation of GCHQ CyberChef. Not affiliated with or endorsed by GCHQ.")
+		text("License: Apache-2.0. Third party notices: github.com/ARTS-Night/CyberChefGO")
 		text("Version: " + version)
 		text(fmt.Sprintf("Supported operations: %d of %d", u.supported, len(u.ops)))
 		text("File limit: " + formatBytes(engine.MaxUpload))
