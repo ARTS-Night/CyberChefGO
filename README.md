@@ -1,4 +1,4 @@
-# CyberChefGO (web page)
+# CyberChefGO（Webページ版）
 
 > **[GCHQ CyberChef](https://github.com/gchq/CyberChef) の非公式版です。** 個人による再実装で、GCHQ とは関係ありません。
 > 本家: [アプリ](https://gchq.github.io/CyberChef/) / [ソース](https://github.com/gchq/CyberChef)
@@ -9,72 +9,69 @@
 | デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`gui`](https://github.com/ARTS-Night/CyberChefGO/tree/gui) ブランチ |
 | ローカルサーバー版 | ソースからビルド | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
 
-The core CyberChef workflow as a static web page: the **Operations / Recipe / Input / Output** layout, a small TypeScript frontend, and a Go engine compiled to WebAssembly. There is no server; everything runs in your browser.
+CyberChef の基本的な使い方を、静的なWebページにしたものです。**Operations / Recipe / Input / Output** の配置、小さな TypeScript の画面、WebAssembly にコンパイルした Go のエンジンでできています。サーバーはなく、すべてブラウザの中で動きます。
 
-## Status
+## 状況
 
-This is a working v0.2 implementation: nearly all official operations, but not a pixel-for-pixel CyberChef clone.
+v0.2 系の実装で、実際に使えます。公式の操作はほぼそろっていますが、CyberChef を画素単位で再現したものではありません。
 
-- 508 operation entries are catalogued (the official names plus a few aliases).
-- 506 are implemented; 2 are not: Optical Character Recognition (placeholder only) and Snefru (OPERATIONS.md has the current, generated list). The operations are written with the Go standard library only: no third-party modules.
-- `SHA256` and `SHA512` are CyberChefGO convenience aliases for fixed-size `SHA2`.
-- See [OPERATIONS.md](OPERATIONS.md) for the generated status matrix (`go run ./tools/genops`) and compatibility notes.
-- See [DESIGN.md](DESIGN.md) for verified upstream research, architecture, and deliberate deviations.
+- 操作は508件を掲載しています（公式の名前と、いくつかの別名）。
+- 506件を実装済みです。未実装の2件は Optical Character Recognition（枠だけ）と Snefru です（最新の自動生成一覧は OPERATIONS.md）。操作は Go の標準ライブラリだけで書いていて、外部モジュールはありません。
+- `SHA256` と `SHA512` は、長さを固定した `SHA2` の、CyberChefGO 独自の別名です。
+- 対応状況の一覧と互換性の注意は [OPERATIONS.md](OPERATIONS.md)（`go run ./tools/genops` で生成）にあります。
+- 本家の調査結果、設計、意図的に変えた点は [DESIGN.md](DESIGN.md) にあります。
 
-## Build
+## ビルド
 
-Needs Go 1.23 or later and Node.js 20 or later.
+Go 1.23以上と Node.js 20以上が必要です。
 
 ```sh
 cd web
 npm install --no-package-lock
-npm run build     # writes ../dist/site
+npm run build     # ../dist/site に出力
 npm test
 ```
 
-`dist/site` is the whole site: put it on any static host, including under a sub-path. It must be served over HTTP(S); opening `index.html` as a file does not work.
+`dist/site` がサイトの全体です。サブパスを含め、どの静的ホスティングにも置けます。HTTP(S) で配信する必要があり、`index.html` をファイルとして直接開いても動きません。
 
-## How it works
+## 仕組み
 
-- `web/src/api.ts` talks to a Web Worker, so a long bake does not freeze the page. Cancelling a bake, or passing 60 seconds, restarts the worker.
-- `web/worker/memfs.js` is an in-memory file system for the engine's temporary files. Nothing is written to disk.
-- Loaded files and the latest output are held by the page.
+- `web/src/api.ts` が Web Worker とやり取りするので、長い処理でも画面は固まりません。処理を中止するか60秒を超えると、Worker を再起動します。
+- `web/worker/memfs.js` は、エンジンの一時ファイル用のメモリ上のファイルシステムです。ディスクには何も書きません。
+- 読み込んだファイルと直近の出力は、ページが保持します。
 
-## Security
+## セキュリティ
 
-- The page's Content Security Policy only allows requests to its own site, so your input cannot be sent elsewhere, even by a shared recipe link. **Operations that make network requests (such as HTTP Request) therefore fail.**
-- Rendered HTML output is shown in a sandboxed frame.
-- A static host usually cannot send `X-Frame-Options`, so other sites can embed the page.
+- ページの Content Security Policy は自分のサイトへの通信だけを許可するので、共有されたレシピのリンクからでも、入力が別の場所へ送られることはありません。**そのため、ネットワーク通信をする操作（HTTP Request など）は失敗します。**
+- HTML の出力は、サンドボックス化したフレームに表示します。
+- 静的ホスティングは通常 `X-Frame-Options` を送れないため、他のサイトがこのページを埋め込むことはできます。
 
-## Known limitations
+## 既知の制限
 
-- A few operations are implemented as documented subsets (for example XPath, Jsonata, PGP, Magic, Parse User Agent); OCR and Snefru are not implemented; JavaScript Beautify and JavaScript Parser are best-effort subsets. See OPERATIONS.md.
-- Regex uses Go RE2, not XRegExp. Lookahead, backreferences, recursion, and XRegExp-specific syntax are unsupported.
-- `Regular expression` outputs a plain `offset<TAB>match` list, not official HTML highlights.
-- `JSON Beautify` with `Sort Object Keys` re-encodes through Go's JSON encoder; key order and number formatting may differ from official CyberChef.
-- `URL Decode` fallback behavior differs from the official operation; `Gzip` filename/comment options and Zlib Inflate buffer-tuning options are accepted but ignored.
-- No multi-input tabs, theme editor, syntax highlighting, byte-highlight linkage, full deep-link synchronization, or pixel-perfect official appearance.
-- Large inputs are limited by browser memory; the 256 MiB limit has not been tested in a browser.
-- The engine is about 21 MB (5 MB compressed) on first load.
+- 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。OCR と Snefru は未実装です。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
+- 正規表現は XRegExp ではなく Go の RE2 です。先読み・後読み、後方参照、再帰、XRegExp 独自の構文は使えません。
+- `Regular expression` の出力は `offset<TAB>match` の単純な一覧で、本家のHTMLハイライトではありません。
+- `Sort Object Keys` を指定した `JSON Beautify` は、Go の JSON エンコーダで組み直します。キーの順序や数値の書式が本家と異なる場合があります。
+- `URL Decode` の代替処理は本家と異なります。`Gzip` のファイル名・コメントと、Zlib Inflate のバッファ調整の指定は、受け付けますが無視します。
+- 複数入力のタブ、テーマ編集、構文の色分け、バイト位置の連動ハイライト、ディープリンクの完全な同期はありません。見た目も本家と完全には一致しません。
+- 大きな入力はブラウザのメモリに制限されます。256 MiB の上限はブラウザでは未確認です。
+- 初回の読み込みで、エンジンは約21 MB（圧縮時5 MB）です。
 
-## Repository layout
+## リポジトリの構成
 
 ```text
-cmd/wasm/              the engine's entry point in the browser
-internal/webbake/      one bake: bytes in, bytes out
-internal/engine/       registry, streams, recipe executor, limits, temp store
-internal/ops/          implemented operations and unsupported stubs
-internal/catalog/      generated official operation snapshot
-web/src/               vanilla TypeScript UI
-web/worker/            Web Worker and in-memory file system
-tools/                 catalog generation from the official Categories.json
+cmd/wasm/              ブラウザ内のエンジンの入口
+internal/webbake/      1回の処理（バイト列を入れてバイト列を返す）
+internal/engine/       操作の登録、ストリーム、レシピ実行、上限、一時ファイル
+internal/ops/          実装済みの操作と未対応の枠
+internal/catalog/      公式の操作一覧から生成したデータ
+web/src/               フレームワークなしの TypeScript の画面
+web/worker/            Web Worker とメモリ上のファイルシステム
+tools/                 公式の Categories.json から一覧を生成
 ```
-
-## Attribution
-
-Operation names, categories, and descriptions were researched from GCHQ CyberChef, which is Apache-2.0 licensed Crown Copyright. No official JavaScript, CSS, or fonts are bundled, and the builds contain no official images; the source tree includes two CyberChef QR test images used only by tests. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## ライセンス
 
 [Apache License 2.0](LICENSE)（本家 CyberChef と同じライセンス）です。Copyright 2026 ARTS-Night。
-CyberChef 由来の内容と利用ライブラリのライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
+
+操作名、分類、説明文は GCHQ CyberChef（Apache-2.0、Crown Copyright）を参考にしています。公式の JavaScript、CSS、フォントは同梱していません。配布するビルドに公式の画像は含まれませんが、ソースにはテスト専用の CyberChef の QR テスト画像が2枚あります。CyberChef 由来の内容と利用ライブラリのライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
