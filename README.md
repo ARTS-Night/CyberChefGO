@@ -1,5 +1,13 @@
 # CyberChefGO
 
+| 版 | 使い方 | ソース |
+|---|---|---|
+| Webページ版 | [ブラウザで開く](https://arts-night.github.io/CyberChefGO/)（サーバー不要、入力は外へ送信されません） | [`pages`](https://github.com/ARTS-Night/CyberChefGO/tree/pages) ブランチ |
+| デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`gui`](https://github.com/ARTS-Night/CyberChefGO/tree/gui) ブランチ |
+| ローカルサーバー版 | ソースからビルド | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
+
+CyberChefGO は GCHQ CyberChef の非公式な再実装です。GCHQ とは関係ありません。
+
 A local-only, single-binary, low-memory reimplementation of the core CyberChef workflow. It keeps the familiar **Operations / Recipe / Input / Output** layout but uses a small vanilla TypeScript frontend and a Go streaming backend instead of shipping the official web application.
 
 The UI is served from an embedded filesystem; there are no runtime Node.js, Python, or browser-extension dependencies.
@@ -15,16 +23,6 @@ This is a working v0.2 implementation: nearly all official operations, but not a
 - See [DESIGN.md](DESIGN.md) for verified upstream research, architecture, and deliberate deviations.
 
 ## Quick start
-
-### Prebuilt release
-
-Download the Linux or Windows binary from a tagged GitHub release, verify it with `SHA256SUMS`, then run it:
-
-```sh
-./cyberchefgo-linux-amd64
-```
-
-On Windows, double-click `cyberchefgo-windows-amd64.exe` or run it from a terminal. The default browser is opened automatically on Windows; pass `-open=false` to disable that.
 
 ### ソースからビルド
 
@@ -177,7 +175,7 @@ npm run build         PASS
 
 The Windows `.exe` built with `build.ps1` was started and checked over HTTP, and the UI was driven with Playwright (15/15 checks, plus a smoke bake of every supported operation with no panics). Earlier end-to-end coverage: health, metadata, text bake, multipart upload, file-source bake, output download, stats, foreign `Host` rejection, and a control-flow error response.
 
-GitHub Actions:
+GitHub Actions (this branch):
 
 - `.github/workflows/ci.yml`: gofmt, vet, Go tests, TypeScript check, frontend tests, UI build, and Windows/Linux builds.
 - `.github/workflows/release.yml`: runs on `v*` tags only, builds Linux and Windows binaries, writes `SHA256SUMS`, optionally creates build provenance when the repository variable `ENABLE_ATTESTATION` is `true`, and publishes a GitHub release.
