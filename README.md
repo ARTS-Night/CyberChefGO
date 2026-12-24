@@ -71,7 +71,7 @@ tools/                 catalog generation from the official Categories.json
 
 ## Attribution
 
-Operation names, categories, and descriptions were researched from GCHQ CyberChef, which is Apache-2.0 licensed Crown Copyright. No official JavaScript, CSS, images, or fonts are bundled. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Operation names, categories, and descriptions were researched from GCHQ CyberChef, which is Apache-2.0 licensed Crown Copyright. No official JavaScript, CSS, or fonts are bundled, and the builds contain no official images; the source tree includes two CyberChef QR test images used only by tests. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## ライセンス
 

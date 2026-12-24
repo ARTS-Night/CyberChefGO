@@ -13,6 +13,8 @@ CyberChefGO は GCHQ CyberChef の軽量な再実装です。公式の JavaScrip
 
 `tools/data/Categories.json` は上流の `src/core/config/Categories.json` のスナップショットであり、同じ Apache-2.0 ライセンスの下で扱っています。
 
+画面の構成と操作の流れは、CyberChef の UI を手本にして独自に実装しています。
+
 本プロジェクトは GCHQ による認可・推奨・支援を受けたものではありません。
 
 ## 追加の参照データ（v0.2）
