@@ -49,15 +49,17 @@ type Ingredient struct {
 
 // Operation is the registry entry for a CyberChef operation.
 type Operation struct {
-	ID          string       `json:"id"`
-	Name        string       `json:"name"`
-	Category    string       `json:"category"`
-	Description string       `json:"description"`
-	Supported   bool         `json:"supported"`
-	InputType   string       `json:"inputType"`
-	OutputType  string       `json:"outputType"`
-	Mode        string       `json:"mode"`
-	FlowControl bool         `json:"flowControl"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Category    string `json:"category"`
+	Description string `json:"description"`
+	Supported   bool   `json:"supported"`
+	InputType   string `json:"inputType"`
+	OutputType  string `json:"outputType"`
+	Mode        string `json:"mode"`
+	FlowControl bool   `json:"flowControl"`
+	// ManualBake stops Auto Bake: the operation sends data over the network.
+	ManualBake  bool         `json:"manualBake,omitempty"`
 	Ingredients []Ingredient `json:"ingredients"`
 	Runner      Runner       `json:"-"`
 }

@@ -20,11 +20,6 @@ func TestHashesARegistrySupported(t *testing.T) {
 			t.Errorf("operation %s is not supported", id)
 		}
 	}
-	for _, id := range []string{"Snefru"} {
-		if op, ok := reg.Get(id); ok && op.Supported {
-			t.Errorf("operation %s must remain unsupported", id)
-		}
-	}
 }
 
 func TestHashesARegistryKAT(t *testing.T) {

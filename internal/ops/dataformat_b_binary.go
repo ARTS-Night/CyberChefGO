@@ -139,6 +139,9 @@ func dataformat_bParseTLV(ctx context.Context, args []any, in *engine.Stream, en
 	keySize := engine.ArgInt(args, 0, 1)
 	lenSize := engine.ArgInt(args, 1, 1)
 	ber := engine.ArgBool(args, 2, false)
+	if keySize < 0 || lenSize < 0 || lenSize > 8 {
+		return nil, fmt.Errorf("Type size must not be negative and Length size must be between 0 and 8")
+	}
 	if keySize <= 0 && lenSize <= 0 {
 		return nil, fmt.Errorf("Type or Length size must be greater than 0")
 	}
@@ -202,6 +205,9 @@ func dataformat_bParseTLV(ctx context.Context, args []any, in *engine.Stream, en
 func dataformat_bParseASN1(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 	index := engine.ArgInt(args, 0, 0)
 	truncate := engine.ArgInt(args, 1, 32)
+	if index < 0 {
+		return nil, fmt.Errorf("Starting index must not be negative")
+	}
 	return materializeOut(ctx, in, env, materializeLimit, func(data []byte) ([]byte, error) {
 		h := strings.ToLower(dataformat_bStripWhitespace(string(data)))
 		if len(h)%2 != 0 {
@@ -741,6 +747,9 @@ func dataformat_bSwapEndianness(ctx context.Context, args []any, in *engine.Stre
 	return materializeOut(ctx, in, env, materializeLimit, func(data []byte) ([]byte, error) {
 		if wordLen <= 0 {
 			return nil, fmt.Errorf("Word length must be greater than 0")
+		}
+		if wordLen > maxWordLength {
+			return nil, fmt.Errorf("Word length must be at most %d", maxWordLength)
 		}
 		var input []byte
 		if format == "Hex" {

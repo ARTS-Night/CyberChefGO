@@ -807,6 +807,9 @@ func registerDataFormatAUnicodeEscape(reg *engine.Registry) {
 			}
 			encodeAll := engine.ArgBool(args, 1, false)
 			padding := engine.ArgInt(args, 2, 4)
+			if padding > maxEscapePadding {
+				return nil, fmt.Errorf("Padding must be at most %d", maxEscapePadding)
+			}
 			if padding < 0 {
 				padding = 0
 			}

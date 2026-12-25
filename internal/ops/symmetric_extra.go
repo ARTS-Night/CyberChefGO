@@ -261,6 +261,10 @@ func symRegisterKDF(reg *engine.Registry) {
 			if e != nil {
 				return nil, e
 			}
+			// The work is iterations times output blocks, and cannot be cancelled.
+			if blocks := (bits/8 + h().Size() - 1) / h().Size(); iter > maxKDFRounds/blocks {
+				return nil, fmt.Errorf("iterations times output blocks must be at most %d", maxKDFRounds)
+			}
 			var out []byte
 			if name == "Derive PBKDF2 key" {
 				out, e = symPBKDF2(h, pass, salt, iter, bits/8)

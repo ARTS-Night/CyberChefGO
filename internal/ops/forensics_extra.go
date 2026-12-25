@@ -5,7 +5,6 @@ import (
 	"context"
 	"cyberchefgo/internal/engine"
 	"fmt"
-	"image"
 	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -28,7 +27,7 @@ func registerForensicsExtra(reg *engine.Registry) {
 	optional := []string{"", "R", "G", "B", "A"}
 	ing := []engine.Ingredient{pkOption("Colour Pattern #1", colors...), pkOption("Colour Pattern #2", optional...), pkOption("Colour Pattern #3", optional...), pkOption("Colour Pattern #4", optional...), pkOption("Pixel Order", "Row", "Column"), {Name: "Bit", Type: "number", Value: 0}}
 	add("Extract LSB", ing, func(a []any, b []byte) ([]byte, error) {
-		im, _, e := image.Decode(bytes.NewReader(b))
+		im, _, e := decodeImage(b)
 		if e != nil {
 			return nil, e
 		}
@@ -84,7 +83,7 @@ func registerForensicsExtra(reg *engine.Registry) {
 		return out, nil
 	})
 	add("Extract RGBA", []engine.Ingredient{{Name: "Delimiter", Type: "editableOption", Value: ",", Options: []string{",", " ", "\\r\\n", "\n"}}, {Name: "Include Alpha", Type: "boolean", Value: true}}, func(a []any, b []byte) ([]byte, error) {
-		im, _, e := image.Decode(bytes.NewReader(b))
+		im, _, e := decodeImage(b)
 		if e != nil {
 			return nil, e
 		}

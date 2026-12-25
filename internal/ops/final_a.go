@@ -11,8 +11,8 @@ import (
 )
 
 func finalABcrypt(password, salt []byte, rounds int) (string, error) {
-	if len(salt) != 16 || rounds < 4 || rounds > 31 {
-		return "", fmt.Errorf("bcrypt requires a 16-byte salt and rounds between 4 and 31")
+	if len(salt) != 16 || rounds < 4 || rounds > maxBcryptCost {
+		return "", fmt.Errorf("bcrypt requires a 16-byte salt and rounds between 4 and %d", maxBcryptCost)
 	}
 	return fmt.Sprintf("$2a$%02d$%s%s", rounds, hashesBBcryptEncoding.EncodeToString(salt), hashesBBcryptHash(password, salt, rounds)), nil
 }
@@ -22,8 +22,8 @@ func registerFinalA(reg *engine.Registry) {
 	finalARegisterGOSTMAC(reg, true)
 	register(reg, engine.Operation{ID: "Bcrypt", Name: "Bcrypt", Category: "Hashing", Description: "Hash a password using bcrypt with a random salt. Passwords are limited to their first 72 bytes.", Supported: true, InputType: "string", OutputType: "string", Mode: "stream", Ingredients: []engine.Ingredient{{Name: "Rounds", Type: "number", Value: 10}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		rounds := engine.ArgInt(args, 0, 10)
-		if rounds < 4 || rounds > 31 {
-			return nil, fmt.Errorf("bcrypt rounds must be between 4 and 31")
+		if rounds < 4 || rounds > maxBcryptCost {
+			return nil, fmt.Errorf("bcrypt rounds must be between 4 and %d", maxBcryptCost)
 		}
 		return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
 			password, err := io.ReadAll(io.LimitReader(r, 72))

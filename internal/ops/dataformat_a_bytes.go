@@ -374,7 +374,7 @@ func registerDataFormatAHexdump(reg *engine.Registry) {
 		Description: "Creates a hexdump with hexadecimal values and an ASCII preview.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
-			{Name: "Width", Type: "number", Value: float64(16), Min: floatPtr(1)},
+			{Name: "Width", Type: "number", Value: float64(16), Min: floatPtr(1), Max: floatPtr(maxHexdumpWidth)},
 			{Name: "Upper case hex", Type: "boolean", Value: false},
 			{Name: "Include final length", Type: "boolean", Value: false},
 			{Name: "UNIX format", Type: "boolean", Value: false},
@@ -383,6 +383,9 @@ func registerDataFormatAHexdump(reg *engine.Registry) {
 			width := engine.ArgInt(args, 0, 16)
 			if width < 1 {
 				return nil, fmt.Errorf("Width must be a positive integer")
+			}
+			if width > maxHexdumpWidth {
+				return nil, fmt.Errorf("Width must be at most %d", maxHexdumpWidth)
 			}
 			upper := engine.ArgBool(args, 1, false)
 			finalLen := engine.ArgBool(args, 2, false)
