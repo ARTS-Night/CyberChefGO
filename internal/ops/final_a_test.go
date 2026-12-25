@@ -31,12 +31,12 @@ func TestFinalABcrypt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := finalABcrypt(nil, salt, 5)
+	got, err := finalABcrypt(context.Background(), nil, salt, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := "$2a$05$abcdefghijklmnopqrstuu0oImNDIy4flhldV9YqunRgBAePKmw7m"
-	if got != want || !hashesBBcryptCompare(got, nil) || hashesBBcryptCompare(got, []byte("wrong")) {
+	if got != want || !hashesBBcryptCompare(context.Background(), got, nil) || hashesBBcryptCompare(context.Background(), got, []byte("wrong")) {
 		t.Fatalf("unexpected hash %s", got)
 	}
 	a, err := finalATestRun(t, "Bcrypt", "password", 4)
@@ -47,7 +47,7 @@ func TestFinalABcrypt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a == b || !strings.HasPrefix(a, "$2a$04$") || !hashesBBcryptCompare(a, []byte("password")) {
+	if a == b || !strings.HasPrefix(a, "$2a$04$") || !hashesBBcryptCompare(context.Background(), a, []byte("password")) {
 		t.Fatal("invalid randomly salted bcrypt output")
 	}
 	if _, err = finalATestRun(t, "Bcrypt", "", 3); err == nil {

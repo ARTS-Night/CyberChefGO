@@ -699,10 +699,16 @@ function validateSteps(): string | null {
   return null;
 }
 
+/** While a bake runs there is no time limit, so the Bake button stops it. */
+function setInflight(controller: AbortController | null): void {
+  state.inflight = controller;
+  dom.bakeBtn.textContent = controller ? "Stop" : "Bake!";
+}
+
 function invalidateBake(): void {
   state.jobId++;
   state.inflight?.abort();
-  state.inflight = null;
+  setInflight(null);
 }
 
 function autoBakePauseReason(): string | null {
@@ -736,7 +742,7 @@ function runBake(stopAfter?: number): void {
   clearRecipeError();
   const request = buildRequest(stopAfter);
   const controller = new AbortController();
-  state.inflight = controller;
+  setInflight(controller);
   const jobId = state.jobId;
   setStatus(stopAfter === undefined ? "Baking…" : "Stepping…");
 
@@ -758,7 +764,7 @@ function runBake(stopAfter?: number): void {
       showOutputError(messageOf(error));
     })
     .finally(() => {
-      if (jobId === state.jobId) state.inflight = null;
+      if (jobId === state.jobId) setInflight(null);
     });
 }
 
@@ -889,12 +895,6 @@ async function loadFile(file: File): Promise<void> {
   if (state.bakeTimer !== null) { window.clearTimeout(state.bakeTimer); state.bakeTimer = null; }
   setStatus("Loading file…");
   const token = ++state.fileLoadToken;
-  const max = state.meta?.maxUploadBytes ?? 268435456;
-  if (file.size > max) {
-    dom.inputError.textContent = `File is ${formatBytes(file.size)}; the limit is ${formatBytes(max)}.`;
-    dom.inputError.hidden = false;
-    return;
-  }
   dom.inputError.hidden = true;
   state.inputHexBytes = null;
   if (state.inputMode === "hex") renderInputHex();
@@ -1143,7 +1143,11 @@ function wireRecipeStorage(): void {
     renderRecipe();
     scheduleBake();
   });
-  dom.bakeBtn.addEventListener("click", () => runBake());
+  dom.bakeBtn.addEventListener("click", () => {
+    if (!state.inflight) return runBake();
+    invalidateBake();
+    setStatus("Stopped", "warn");
+  });
   dom.stepBtn.addEventListener("click", () => {
     if (state.steps.length === 0) {
       showRecipeError("Add a step before pressing Step.");
@@ -1173,7 +1177,6 @@ function wireRecipeStorage(): void {
       const list = el("ul");
       list.append(
         el("li", undefined, `Supported operations: ${state.ops.filter((op) => op.supported).length} of ${state.ops.length}`),
-        el("li", undefined, `File size limit: ${formatBytes(state.meta.maxUploadBytes)}`),
         el("li", undefined, `Preview bytes: ${formatBytes(state.meta.previewBytes)}`),
         el("li", undefined, `Auto Bake input limit: ${formatBytes(state.meta.autoBakeInputLimit)}`),
       );

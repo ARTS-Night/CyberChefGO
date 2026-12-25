@@ -12,9 +12,6 @@ export class ApiError extends Error {
 
 // The engine runs as WebAssembly in a worker; files and outputs stay in this page.
 
-/** Matches engine.MaxBakeDuration; the worker is restarted past it. */
-const BAKE_TIMEOUT_MS = 60_000;
-
 /** An engine grown past this is replaced when idle: that is the only way to free its memory. */
 const ENGINE_MEMORY_LIMIT = 256 * 1024 * 1024;
 
@@ -84,13 +81,7 @@ function send(message: Omit<Message, "id">, signal?: AbortSignal): Promise<Reply
     const abort = () => {
       if (pending.has(id)) restart([id], new DOMException("aborted", "AbortError"));
     };
-    const timer = message.type === "bake"
-      ? setTimeout(() => restart([id], new ApiError("bake stopped after 60 seconds")), BAKE_TIMEOUT_MS)
-      : undefined;
-    const done = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", abort);
-    };
+    const done = () => signal?.removeEventListener("abort", abort);
     const call: Pending = {
       message: { ...message, id },
       resolve: (reply) => { done(); resolve(reply); },

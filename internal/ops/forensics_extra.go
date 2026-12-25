@@ -90,14 +90,6 @@ func registerForensicsExtra(reg *engine.Registry) {
 		delim := engine.ArgString(a, 0, ",")
 		alpha := engine.ArgBool(a, 1, true)
 		bounds := im.Bounds()
-		channels := 3
-		if alpha {
-			channels = 4
-		}
-		values := bounds.Dx() * bounds.Dy() * channels
-		if len(delim) > maxBuiltOutput/values-3 {
-			return nil, fmt.Errorf("output would exceed %d bytes", maxBuiltOutput)
-		}
 		var out strings.Builder
 		write := func(v uint8) {
 			if out.Len() > 0 {

@@ -37,7 +37,7 @@ func registerCompressionMore(reg *engine.Registry) {
 		},
 	})
 	register(reg, engine.Operation{
-		ID: "LZMA_Decompress", Name: "LZMA Decompress", Category: "Compression", Description: "Decompresses LZMA-alone streams with expansion and output limits.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{},
+		ID: "LZMA_Decompress", Name: "LZMA Decompress", Category: "Compression", Description: "Decompresses LZMA-alone streams.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "stream", Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, _ []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return compressionMoreDecompressStream(ctx, in, env, compressionMoreLZMAReader), nil
 		},
@@ -54,7 +54,7 @@ func registerCompressionMore(reg *engine.Registry) {
 	})
 	register(reg, engine.Operation{
 		ID: "LZ4_Decompress", Name: "LZ4 Decompress", Category: "Compression",
-		Description: "Decompresses a standard LZ4 frame with expansion and ratio limits.",
+		Description: "Decompresses a standard LZ4 frame.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, _ []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {

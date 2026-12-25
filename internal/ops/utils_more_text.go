@@ -146,9 +146,6 @@ func utilsMoreRegisterText(reg *engine.Registry) {
 			n = 0
 		}
 		lines := strings.Split(string(b), "\n")
-		if n > maxPadLength || n > maxPadTotal/len(string(chr))/len(lines) {
-			return "", fmt.Errorf("padding would add more than %d bytes", maxPadTotal)
-		}
 		fill := strings.Repeat(string(chr), n)
 		for i, line := range lines {
 			if engine.ArgString(a, 0, "Start") == "Start" {

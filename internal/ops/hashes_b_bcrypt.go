@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/binary"
 	"fmt"
@@ -59,7 +60,7 @@ func hashesBBcryptExpand(c *blockciphersBlowfish, key, salt []byte) {
 		}
 	}
 }
-func hashesBBcryptHash(password, salt []byte, cost int) string {
+func hashesBBcryptHash(ctx context.Context, password, salt []byte, cost int) string {
 	blockciphersBlowfishOnce.Do(blockciphersBlowfishPi)
 	c := new(blockciphersBlowfish)
 	copy(c.p[:], blockciphersBlowfishInitial[:18])
@@ -72,6 +73,9 @@ func hashesBBcryptHash(password, salt []byte, cost int) string {
 	key := append(append([]byte{}, password...), 0)
 	hashesBBcryptExpand(c, key, salt)
 	for i := uint64(0); i < uint64(1)<<uint(cost); i++ {
+		if i%64 == 0 && ctx.Err() != nil {
+			return "" // the caller reports ctx.Err
+		}
 		hashesBBcryptExpand(c, key, nil)
 		hashesBBcryptExpand(c, salt, nil)
 	}
@@ -85,7 +89,7 @@ func hashesBBcryptHash(password, salt []byte, cost int) string {
 	}
 	return hashesBBcryptEncoding.EncodeToString(data[:23])
 }
-func hashesBBcryptCompare(encoded string, password []byte) bool {
+func hashesBBcryptCompare(ctx context.Context, encoded string, password []byte) bool {
 	cost, e := hashesBBcryptCost(encoded)
 	if e != nil {
 		return false
@@ -94,5 +98,5 @@ func hashesBBcryptCompare(encoded string, password []byte) bool {
 	if e != nil {
 		return false
 	}
-	return subtleBytesEqual([]byte(hashesBBcryptHash(password, salt, cost)), []byte(encoded[29:]))
+	return subtleBytesEqual([]byte(hashesBBcryptHash(ctx, password, salt, cost)), []byte(encoded[29:]))
 }

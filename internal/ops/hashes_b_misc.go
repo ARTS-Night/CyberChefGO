@@ -137,7 +137,7 @@ func registerHashesBMACs(reg *engine.Registry) {
 				return nil, err
 			}
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, (64<<20)+1))
+				data, err := io.ReadAll(io.LimitReader(r, engine.Unlimited))
 				if err != nil {
 					return err
 				}
