@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 	"unicode"
 
@@ -65,7 +66,7 @@ func streamciphersRC4Runner(drop bool, fallback engine.Runner) engine.Runner {
 		n := 0
 		if drop {
 			n = engine.ArgInt(args, 3, 192)
-			if n < 0 || n > 1<<24 {
+			if n < 0 || n > math.MaxInt/4 {
 				return nil, fmt.Errorf("invalid drop count")
 			}
 		}

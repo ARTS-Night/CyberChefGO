@@ -92,3 +92,33 @@ func TestNetworkOperationsNeedManualBake(t *testing.T) {
 		}
 	}
 }
+
+// Sizes that used to be refused.
+func TestOldCapsAreGone(t *testing.T) {
+	reg := NewRegistry()
+	store, err := engine.NewTempStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.RemoveAll()
+	big := strings.Repeat("a", 65<<20)
+	for _, c := range []struct {
+		id, input string
+		args      []any
+	}{
+		{"Ascon_Hash", big, nil},
+		{"Fletcher-8_Checksum", big, nil},
+		{"Generate_Lorem_Ipsum", "", []any{float64(200001), "Bytes"}},
+		{"Get_All_Casings", strings.Repeat("a", 17), nil},
+		{"Derive_PBKDF2_key", "", []any{nil, float64(8<<20 + 8)}},
+	} {
+		res, err := engine.Execute(context.Background(), engine.BakeRequest{Source: engine.Source{Kind: "text", Text: c.input}, Recipe: []engine.Step{{ID: c.id, Args: c.args}}}, reg, store)
+		if err == nil {
+			_, err = io.Copy(io.Discard, res.Stream.Reader)
+		}
+		res.Cleanup()
+		if err != nil {
+			t.Errorf("%s: %v", c.id, err)
+		}
+	}
+}

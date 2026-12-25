@@ -249,9 +249,6 @@ func otherMoreLorem(n int, kind string) (string, error) {
 	if n < 1 {
 		return "", fmt.Errorf("Length must be greater than 0")
 	}
-	if n > 200000 {
-		return "", fmt.Errorf("Length is too large")
-	}
 	switch kind {
 	case "Paragraphs":
 		var sentences []string

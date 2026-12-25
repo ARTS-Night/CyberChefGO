@@ -66,9 +66,6 @@ func multimediaChart(ctx context.Context, w io.Writer, name string, a []any, inp
 		return fmt.Errorf("invalid field delimiter")
 	}
 	rows := strings.Split(strings.TrimSuffix(input, record), record)
-	if len(rows) > 100000 {
-		return fmt.Errorf("too many records")
-	}
 	if name == "Series chart" {
 		return multimediaSeries(ctx, w, a, rows, sep)
 	}

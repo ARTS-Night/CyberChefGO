@@ -393,7 +393,7 @@ func finalCQRImage(b []byte) (image.Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 100000000 {
+	if cfg.Width <= 0 || cfg.Height <= 0 || !multimediaSize(cfg.Width, cfg.Height) {
 		return nil, fmt.Errorf("invalid image dimensions")
 	}
 	im, _, e := image.Decode(bytes.NewReader(b))
@@ -406,7 +406,7 @@ func finalCQRDecode(b []byte) ([]byte, error) {
 	}
 	rect := im.Bounds()
 	w, h := rect.Dx(), rect.Dy()
-	if w == 0 || h == 0 || int64(w)*int64(h) > 100000000 {
+	if w == 0 || h == 0 || !multimediaSize(w, h) {
 		return nil, fmt.Errorf("invalid image dimensions")
 	}
 	hist := [256]int{}

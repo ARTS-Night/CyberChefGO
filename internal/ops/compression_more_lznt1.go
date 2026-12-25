@@ -18,9 +18,6 @@ func compressionMoreLZNT1(in []byte, max int64) ([]byte, error) {
 		sizeMask       = (1 << 12) - 1
 	)
 	cap := max
-	if ratio := int64(len(in)) * int64(100); ratio > 0 && ratio < cap {
-		cap = ratio
-	}
 	out := make([]byte, 0, len(in)*2)
 	i := 0
 	for i+2 <= len(in) {

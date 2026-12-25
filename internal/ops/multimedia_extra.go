@@ -288,9 +288,6 @@ func multimediaApply(ctx context.Context, name string, a []any, src image.Image)
 		if name == "Blur Image" && kind != "Fast" && kind != "Gaussian" {
 			return nil, fmt.Errorf("unknown blur type %q", kind)
 		}
-		if int64(sw)*int64(sh)*int64(radius) > 100000000 {
-			return nil, fmt.Errorf("blur workload exceeds limit")
-		}
 		var blur *image.NRGBA
 		var err error
 		if name == "Blur Image" && kind == "Gaussian" {

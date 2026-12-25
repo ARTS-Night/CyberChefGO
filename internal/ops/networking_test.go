@@ -68,10 +68,3 @@ func TestNetworkingHTTPDNS(t *testing.T) {
 		t.Fatal("accepted file URL")
 	}
 }
-func TestNetworkingResponseLimit(t *testing.T) {
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(make([]byte, networkingResponseLimit+1)) }))
-	defer s.Close()
-	if _, _, err := networkingFetch(context.Background(), "GET", s.URL, nil, nil); err == nil {
-		t.Fatal("expected response size error")
-	}
-}

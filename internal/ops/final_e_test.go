@@ -39,7 +39,7 @@ func TestFinalERender(t *testing.T) {
 	for _, c := range []struct {
 		kind string
 		data []byte
-	}{{"Play Media", []byte("unknown")}, {"Render Image", []byte("unknown")}, {"Render PDF", []byte("unknown")}, {"Play Media", make([]byte, finalEMax+1)}} {
+	}{{"Play Media", []byte("unknown")}, {"Render Image", []byte("unknown")}, {"Render PDF", []byte("unknown")}} {
 		out, _ := finalERunner(c.kind)(context.Background(), nil, engine.FromBytes(c.data), nil)
 		_, err := io.ReadAll(out.Reader)
 		out.Close()

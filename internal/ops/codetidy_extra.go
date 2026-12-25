@@ -368,9 +368,6 @@ func codetidyJQ(ctx context.Context, q string, v any, depth int) ([]any, error) 
 					return nil, e
 				}
 				next = append(next, r...)
-				if len(next) > 100000 {
-					return nil, fmt.Errorf("too many results")
-				}
 			}
 			vs = next
 		}

@@ -1150,8 +1150,8 @@ func dataformat_bAvroDecode(data []byte) ([]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if count < 0 || count > 1000000 || int64(len(records))+count > 1000000 {
-			return nil, fmt.Errorf("error parsing Avro file: record count exceeds limit")
+		if count < 0 {
+			return nil, fmt.Errorf("error parsing Avro file: invalid record count")
 		}
 		size, err := readLong()
 		if err != nil || size < 0 || size > int64(len(data)) {
@@ -1168,13 +1168,10 @@ func dataformat_bAvroDecode(data []byte) ([]any, error) {
 		case "null":
 		case "deflate":
 			r := flate.NewReader(bytes.NewReader(block))
-			block, err = io.ReadAll(io.LimitReader(r, materializeLimit+1))
+			block, err = io.ReadAll(r)
 			_ = r.Close()
 			if err != nil {
 				return nil, fmt.Errorf("error parsing Avro file: %w", err)
-			}
-			if int64(len(block)) > materializeLimit {
-				return nil, fmt.Errorf("error parsing Avro file: decompressed block exceeds 32 MiB")
 			}
 		default:
 			return nil, fmt.Errorf("error parsing Avro file: unsupported codec %q", codec)

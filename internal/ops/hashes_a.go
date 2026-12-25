@@ -281,13 +281,13 @@ func registerBlake3(reg *engine.Registry) {
 		Description: "BLAKE3 of UTF-8 input, hex encoded. Size (bytes) is required by the official operation; 32 bytes is used when omitted. An optional 32-byte UTF-8 key is supported.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
-			{Name: "Size (bytes)", Type: "number", Value: float64(32), Min: floatPtr(0), Max: floatPtr(1048576)},
+			{Name: "Size (bytes)", Type: "number", Value: float64(32), Min: floatPtr(0)},
 			{Name: "Key", Type: "string", Value: ""},
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			sizeBytes := engine.ArgInt(args, 0, 32)
-			if sizeBytes < 0 || sizeBytes > 1<<20 {
-				return nil, fmt.Errorf("BLAKE3 size must be between 0 and 1048576")
+			if sizeBytes < 0 {
+				return nil, fmt.Errorf("BLAKE3 size must not be negative")
 			}
 			key := []byte(engine.ArgString(args, 1, ""))
 			if len(key) != 0 && len(key) != 32 {
