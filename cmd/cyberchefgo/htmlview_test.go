@@ -24,3 +24,12 @@ func TestParseHTMLBoundsBlocks(t *testing.T) {
 		t.Errorf("row has %d cells, first of %d bytes", len(row.cells), len(row.cells[0]))
 	}
 }
+
+// Bytes with no rune start must still be cut, not looped over for ever.
+func TestParseHTMLInvalidUTF8(t *testing.T) {
+	long := strings.Repeat("\x80", 3*blockText)
+	if part := cutText(long, blockText); len(part) == 0 {
+		t.Fatal("cutText made no progress")
+	}
+	parseHTML("<p>" + long + "</p>")
+}

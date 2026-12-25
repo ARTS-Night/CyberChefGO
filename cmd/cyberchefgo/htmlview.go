@@ -46,8 +46,11 @@ func cutText(s string, n int) string {
 	if i := strings.LastIndexByte(s[:n], '\n'); i > 0 {
 		return s[:i+1]
 	}
-	for n > 0 && !utf8.RuneStart(s[n]) {
-		n--
+	// Back up to a rune start, but never to nothing: invalid UTF-8 has none.
+	for i := n; i > 0 && i > n-utf8.UTFMax; i-- {
+		if utf8.RuneStart(s[i]) {
+			return s[:i]
+		}
 	}
 	return s[:n]
 }
