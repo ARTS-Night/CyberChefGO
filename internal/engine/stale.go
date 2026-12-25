@@ -24,7 +24,8 @@ func removeStale(root string, now time.Time) {
 		if !e.IsDir() || !ownTempDir.MatchString(e.Name()) {
 			continue
 		}
-		if info, err := e.Info(); err == nil && now.Sub(info.ModTime()) > staleAfter {
+		// A time of zero means the file system keeps none (the browser build).
+		if info, err := e.Info(); err == nil && info.ModTime().Unix() > 0 && now.Sub(info.ModTime()) > staleAfter {
 			_ = os.RemoveAll(filepath.Join(root, e.Name()))
 		}
 	}
