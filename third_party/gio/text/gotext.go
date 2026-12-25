@@ -43,9 +43,19 @@ type document struct {
 // append adds the lines of other to the end of l and ensures they
 // are aligned to the same width.
 func (l *document) append(other document) {
+	n := len(l.lines)
 	l.lines = append(l.lines, other.lines...)
 	l.alignWidth = max(l.alignWidth, other.alignWidth)
-	calculateYOffsets(l.lines)
+	if n == 0 {
+		calculateYOffsets(l.lines)
+		return
+	}
+	// Only the new lines: recalculating them all for every paragraph is
+	// quadratic, and froze the window on text with many short lines.
+	for i, y := n, l.lines[n-1].yOffset; i < len(l.lines); i++ {
+		y += l.lines[i].lineHeight.Round()
+		l.lines[i].yOffset = y
+	}
 }
 
 // reset empties the document in preparation to reuse its memory.

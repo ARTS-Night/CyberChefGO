@@ -8,6 +8,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"strings"
+	"unicode/utf8"
 
 	"gioui.org/app"
 	"gioui.org/layout"
@@ -28,18 +29,43 @@ type block struct {
 	chart *chart
 }
 
+// Laying out one long run of text takes time that grows with the square of its
+// length, so text is cut into blocks (the list only draws the visible ones) and
+// table rows are bounded.
+const (
+	blockText = 4 << 10
+	cellText  = 512
+	rowCells  = 64
+)
+
+// cutText returns a start of s of at most n bytes, ending at a line break if it can.
+func cutText(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	if i := strings.LastIndexByte(s[:n], '\n'); i > 0 {
+		return s[:i+1]
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
+}
+
 // parseHTML keeps text, tables and data-URI images; scripts and styles are dropped.
 func parseHTML(src string) []block {
 	doc, err := html.Parse(strings.NewReader(src))
 	if err != nil {
-		return []block{{text: src}}
+		return []block{{text: cutText(src, blockText)}}
 	}
 	var out []block
 	var line strings.Builder
 	pixels := maxImagePixels // shared by all images, so many small files cannot exhaust memory
 	flush := func() {
-		if s := strings.TrimSpace(line.String()); s != "" {
-			out = append(out, block{text: s})
+		for s := strings.TrimSpace(line.String()); s != ""; {
+			part := cutText(s, blockText)
+			out = append(out, block{text: strings.TrimSuffix(part, "\n")})
+			s = s[len(part):]
 		}
 		line.Reset()
 	}
@@ -58,7 +84,15 @@ func parseHTML(src string) []block {
 			for c := n.FirstChild; c != nil; c = c.NextSibling {
 				if c.Data == "td" || c.Data == "th" {
 					row.head = row.head || c.Data == "th"
-					row.cells = append(row.cells, strings.TrimSpace(textOf(c)))
+					if len(row.cells) == rowCells {
+						row.cells[rowCells-1] = "… (use Save)"
+						break
+					}
+					text := strings.TrimSpace(textOf(c))
+					if short := cutText(text, cellText); short != text {
+						text = short + "…"
+					}
+					row.cells = append(row.cells, text)
 				}
 			}
 			out = append(out, row)
