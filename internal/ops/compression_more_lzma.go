@@ -142,8 +142,7 @@ func compressionMoreLZMAReader(r io.Reader) (io.Reader, error) {
 	if dict < 4096 {
 		dict = 4096
 	}
-	// The engine limits output to 512 MiB, so older history cannot be used.
-	limit := min(uint64(dict), uint64(512<<20))
+	limit := uint64(dict) // the history grows as it is used
 	z := &cmLZDecoder{lc: lc, lp: lp, pb: pb, size: binary.LittleEndian.Uint64(h[5:]), dictLimit: int(limit), dict: make([]byte, 0, min(int(limit), 4096)), lit: make([]uint16, 0x300<<uint(lc+lp))}
 	z.rd = cmLZRange{r: br, rng: 0xffffffff}
 	if z.rd.byte() != 0 {

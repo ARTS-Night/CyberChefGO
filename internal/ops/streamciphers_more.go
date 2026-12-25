@@ -13,6 +13,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -31,8 +32,8 @@ func streamciphersRegisterMore(r *engine.Registry) {
 			return nil, e
 		}
 		n, r, p, l := engine.ArgInt(a, 1, 16384), engine.ArgInt(a, 2, 8), engine.ArgInt(a, 3, 1), engine.ArgInt(a, 4, 64)
-		if n < 2 || r < 1 || p < 1 || l < 1 || l > 65536 || n > 1<<20 || r > 1024 || p > 1024 || int64(n)*int64(r) > 1<<21 || int64(r)*int64(p) > 1<<20 {
-			return nil, fmt.Errorf("invalid or excessive scrypt parameters")
+		if n < 2 || r < 1 || p < 1 || l < 1 || r >= 1<<30 || p >= 1<<30 || int64(r)*int64(p) >= 1<<30 || n > math.MaxInt/128/r {
+			return nil, fmt.Errorf("invalid scrypt parameters")
 		}
 		key, e := streamciphersScrypt(ctx, b, salt, n, r, p, l)
 		if e != nil {

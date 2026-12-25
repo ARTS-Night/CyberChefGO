@@ -15,9 +15,8 @@ import (
 
 // dataformatAReadAll reads a whole stream into memory. Operations that need
 // the complete input (block checksums, big-number parsing, whole-string
-// transforms) use this helper. The engine caps source inputs well below this.
+// transforms) use this helper.
 func dataformatAReadAll(ctx context.Context, in *engine.Stream) ([]byte, error) {
-	const max = 64 << 20
 	r := engine.CtxReader{Ctx: ctx, R: in.Reader}
 	buf := make([]byte, engine.BufSize)
 	var out []byte
@@ -28,9 +27,6 @@ func dataformatAReadAll(ctx context.Context, in *engine.Stream) ([]byte, error) 
 		n, err := r.Read(buf)
 		if n > 0 {
 			out = append(out, buf[:n]...)
-			if len(out) > max {
-				return nil, fmt.Errorf("%w: input exceeds %d bytes", engine.ErrLimitExceeded, max)
-			}
 		}
 		if err == io.EOF {
 			return out, nil

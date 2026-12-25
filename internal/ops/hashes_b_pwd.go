@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"strings"
 
 	"cyberchefgo/internal/engine"
@@ -59,7 +60,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 
 	register(reg, engine.Operation{
 		ID: "Argon2", Name: "Argon2", Category: "Hashing",
-		Description: "Argon2 key derivation (up to 100 iterations, 65536 KiB memory, 255 lanes and 1048576 output bytes).",
+		Description: "Argon2 key derivation.",
 		Supported:   true, InputType: "string", OutputType: "string", Mode: "materialize",
 		Ingredients: []engine.Ingredient{
 			{Name: "Salt", Type: "toggleString", Value: map[string]any{"option": "UTF8", "string": "somesalt"}, Options: []string{"UTF8", "Hex", "Base64", "Latin1"}},
@@ -81,7 +82,7 @@ func registerHashesBPwd(reg *engine.Registry) {
 			hashLen := engine.ArgInt(args, 4, 32)
 			typeArg := engine.ArgString(args, 5, "Argon2i")
 			outFormat := engine.ArgString(args, 6, "Encoded hash")
-			if iterations < 1 || iterations > 100 || parallelism < 1 || parallelism > 255 || memory < 8*parallelism || memory > 65536 || hashLen < 4 || hashLen > 1048576 || len(salt) < 8 {
+			if iterations < 1 || iterations > math.MaxUint32 || parallelism < 1 || parallelism > 255 || memory < 8*parallelism || memory > math.MaxUint32 || hashLen < 4 || hashLen > math.MaxUint32 || len(salt) < 8 {
 				return nil, fmt.Errorf("invalid Argon2 parameters")
 			}
 			var mode int
@@ -160,7 +161,7 @@ func hashesBArgon2Verify(password []byte, encoded string) bool {
 	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &memoryV, &timeV, &threadsV); err != nil {
 		return false
 	}
-	if timeV == 0 || timeV > 100 || memoryV < 8 || memoryV > 65536 || threadsV == 0 || threadsV > 255 || memoryV < 8*threadsV {
+	if timeV == 0 || timeV > math.MaxUint32 || memoryV < 8 || memoryV > math.MaxUint32 || threadsV == 0 || threadsV > 255 || memoryV < 8*threadsV {
 		return false
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
@@ -168,7 +169,7 @@ func hashesBArgon2Verify(password []byte, encoded string) bool {
 		return false
 	}
 	key, err := base64.RawStdEncoding.DecodeString(parts[5])
-	if err != nil || len(key) < 4 || len(key) > 1048576 || len(salt) < 8 {
+	if err != nil || len(key) < 4 || len(salt) < 8 {
 		return false
 	}
 	expected := hashesBArgon2Key(password, salt, uint32(timeV), uint32(memoryV), uint8(threadsV), uint32(len(key)), mode)

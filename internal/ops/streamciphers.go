@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"math/big"
 	"strings"
 	"unicode/utf16"
@@ -136,7 +137,7 @@ func registerStreamCiphers(reg *engine.Registry) {
 			n := 0
 			if drop {
 				n = engine.ArgInt(a, 3, 192)
-				if n < 0 || n > 1<<24 {
+				if n < 0 || n > math.MaxInt/4 {
 					return nil, fmt.Errorf("invalid drop count")
 				}
 			}
@@ -280,7 +281,7 @@ func registerStreamCiphers(reg *engine.Registry) {
 			return nil, e
 		}
 		size, it := engine.ArgInt(a, 1, 128), engine.ArgInt(a, 2, 1)
-		if size < 0 || size%8 != 0 || size > 65536 || it < 1 || it > 10000000 {
+		if size < 0 || size%8 != 0 || it < 1 {
 			return nil, fmt.Errorf("invalid key size or iterations")
 		}
 		h, e := symHash(engine.ArgString(a, 3, "SHA1"))

@@ -234,9 +234,6 @@ func cipherMachinesBombe(ctx context.Context, text, crib string, offset int, rs 
 			preview.WriteByte(byte(plug[x]) + 'A')
 		}
 		out.Result = append(out.Result, [3]string{settings.String(), pairText, preview.String()})
-		if len(out.Result) > 100000 {
-			return out, fmt.Errorf("too many Bombe stops; use a stronger crib")
-		}
 	}
 	return out, nil
 }

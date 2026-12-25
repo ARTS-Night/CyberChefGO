@@ -18,7 +18,7 @@ func registerFinalF(reg *engine.Registry) {
 		{Name: "Semicolons before closing braces", Type: "boolean", Value: true},
 		{Name: "Include comments", Type: "boolean", Value: true},
 	}, Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
-		data, err := materialize(ctx, in, env, 32<<20)
+		data, err := materialize(ctx, in, env, engine.Unlimited)
 		if err != nil {
 			return nil, err
 		}

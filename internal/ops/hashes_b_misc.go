@@ -141,9 +141,6 @@ func registerHashesBMACs(reg *engine.Registry) {
 				if err != nil {
 					return err
 				}
-				if len(data) > (64 << 20) {
-					return fmt.Errorf("input exceeds materialization limit (%d bytes)", (64 << 20))
-				}
 				if err := ctx.Err(); err != nil {
 					return err
 				}

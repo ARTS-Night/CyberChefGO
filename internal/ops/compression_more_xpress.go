@@ -1,11 +1,12 @@
 package ops
 
 import (
+	"cyberchefgo/internal/engine"
 	"encoding/binary"
 	"fmt"
 )
 
-const compressionMoreXpressMaxOutput = 32 << 20 // Windows XPRESS block maximum
+const compressionMoreXpressMaxOutput = engine.Unlimited
 
 // compressionMoreXpress decompresses the MS-XCA XPRESS plain LZ77 format.
 // Groups of 32 flag bits (most significant first) select literals and matches.
@@ -16,9 +17,6 @@ func compressionMoreXpress(in []byte, max int64) ([]byte, error) {
 	cap := int64(compressionMoreXpressMaxOutput)
 	if max > 0 && max < cap {
 		cap = max
-	}
-	if ratio := int64(len(in)) * 100; ratio > 0 && ratio < cap {
-		cap = ratio
 	}
 	out := make([]byte, 0, len(in)*2)
 	pending := -1 // offset of a shared-nibble byte whose high half is unused
@@ -161,7 +159,7 @@ func compressionMoreXpressHuffman(in []byte, decompressedSize int, max int64) ([
 		}
 	}
 
-	out := make([]byte, 0, decompressedSize)
+	out := make([]byte, 0, min(decompressedSize, 1<<20)) // grows: the size is only declared
 	for {
 		for nbits < tableBits {
 			if err := refill(); err != nil {

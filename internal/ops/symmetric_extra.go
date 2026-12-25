@@ -251,7 +251,7 @@ func symRegisterKDF(reg *engine.Registry) {
 				}
 				bits := engine.ArgInt(args, 1, 128)
 				iter := engine.ArgInt(args, 2, 1)
-				if bits <= 0 || bits%8 != 0 || bits > 8*1048576 || iter <= 0 {
+				if bits <= 0 || bits%8 != 0 || iter <= 0 {
 					return nil, fmt.Errorf("invalid key size or iterations")
 				}
 				h, e := symHash(engine.ArgString(args, 3, "SHA1"))
@@ -337,7 +337,7 @@ func symRegisterHKDF(reg *engine.Registry) {
 }
 
 func symPBKDF2(ctx context.Context, h func() hash.Hash, pass, salt []byte, iterations, length int) ([]byte, error) {
-	out := make([]byte, 0, length)
+	var out []byte // grows, so that a huge key size can still be stopped
 	// One HMAC, so a long passphrase is hashed once and not in every iteration.
 	mac := hmac.New(h, pass)
 	for block := uint32(1); len(out) < length; block++ {

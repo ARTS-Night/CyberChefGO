@@ -423,7 +423,7 @@ func finalCRegisterQR(reg *engine.Registry) {
 				return e
 			}
 			n := (q.size + 2*margin) * scale
-			if n > 10000 {
+			if !multimediaSize(n, n) {
 				return fmt.Errorf("QR image too large")
 			}
 			im := image.NewGray(image.Rect(0, 0, n, n))

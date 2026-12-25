@@ -57,7 +57,7 @@ func registerMultimediaCharts(reg *engine.Registry) {
 				}
 				rows = rows[1:]
 			}
-			if len(rows) == 0 || len(rows) > 100000 {
+			if len(rows) == 0 {
 				return fmt.Errorf("invalid chart data size")
 			}
 			type point struct {

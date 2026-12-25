@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/big"
 	"net/netip"
 	"regexp"
@@ -326,7 +327,7 @@ func networkingIPRange(ctx context.Context, a []any, b []byte) ([]byte, error) {
 	if first.Is4() && engine.ArgBool(a, 1, true) {
 		limit := int64(65536)
 		if engine.ArgBool(a, 2, false) {
-			limit = 1000000
+			limit = math.MaxInt64 // as upstream's "Allow large queries"
 		}
 		if !total.IsInt64() || total.Int64() > limit {
 			return nil, fmt.Errorf("address range exceeds enumeration limit %d", limit)
