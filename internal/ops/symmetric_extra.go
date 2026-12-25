@@ -271,12 +271,18 @@ func symRegisterKDF(reg *engine.Registry) {
 				} else {
 					var prev []byte
 					for len(out) < bits/8 {
+					if ctx.Err() != nil {
+						return nil, ctx.Err()
+					}
 						x := h()
 						x.Write(prev)
 						x.Write(pass)
 						x.Write(salt)
 						prev = x.Sum(nil)
 						for i := 1; i < iter; i++ {
+						if i%1024 == 0 && ctx.Err() != nil {
+							return nil, ctx.Err()
+						}
 							x = h()
 							x.Write(prev)
 							prev = x.Sum(nil)
@@ -335,6 +341,9 @@ func symPBKDF2(ctx context.Context, h func() hash.Hash, pass, salt []byte, itera
 	// One HMAC, so a long passphrase is hashed once and not in every iteration.
 	mac := hmac.New(h, pass)
 	for block := uint32(1); len(out) < length; block++ {
+		if ctx.Err() != nil {
+			return nil, ctx.Err() // few iterations but a long key still has many blocks
+		}
 		mac.Reset()
 		mac.Write(salt)
 		mac.Write([]byte{byte(block >> 24), byte(block >> 16), byte(block >> 8), byte(block)})
