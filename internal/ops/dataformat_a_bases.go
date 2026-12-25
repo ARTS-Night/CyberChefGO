@@ -398,24 +398,40 @@ func registerDataFormatABaseRadix(reg *engine.Registry) {
 				if intPart == "" {
 					intPart = "0"
 				}
-				n, ok := new(big.Int).SetString(intPart, radix)
-				if !ok {
+				frac := ""
+				if len(parts) == 2 {
+					frac = parts[1]
+				}
+				digits := []byte(strings.TrimPrefix(strings.TrimPrefix(intPart, "+"), "-") + frac)
+				whole := len(digits) - len(frac)
+				for i, c := range digits {
+					d, ok := dataformatADigitValue(c)
+					if !ok || d >= radix {
+						return nil, fmt.Errorf("invalid number in base %d", radix)
+					}
+					digits[i] = byte(d)
+				}
+				if whole == 0 {
 					return nil, fmt.Errorf("invalid number in base %d", radix)
+				}
+				n, err := digitsToBig(ctx, digits[:whole], radix)
+				if err != nil {
+					return nil, err
+				}
+				negative := strings.HasPrefix(intPart, "-")
+				if negative {
+					n.Neg(n)
 				}
 				if len(parts) == 1 {
 					return []byte(n.String()), nil
 				}
-				total := new(big.Rat).SetInt(n)
-				denom := big.NewInt(1)
-				for i := 0; i < len(parts[1]); i++ {
-					d, ok2 := dataformatADigitValue(parts[1][i])
-					if !ok2 || d >= radix {
-						return nil, fmt.Errorf("invalid digit in base %d", radix)
-					}
-					denom.Mul(denom, big.NewInt(int64(radix)))
-					term := new(big.Rat).SetFrac(big.NewInt(int64(d)), denom)
-					total.Add(total, term)
+				num, err := digitsToBig(ctx, digits[whole:], radix)
+				if err != nil {
+					return nil, err
 				}
+				denom := new(big.Int).Exp(big.NewInt(int64(radix)), big.NewInt(int64(len(frac))), nil)
+				total := new(big.Rat).SetInt(n)
+				total.Add(total, new(big.Rat).SetFrac(num, denom))
 				return []byte(dataformatAFormatRat(total, 20)), nil
 			})
 		},

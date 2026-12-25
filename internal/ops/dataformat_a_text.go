@@ -537,6 +537,9 @@ func dataformatAQPHexValue(c byte) byte {
 
 const dataformatAQPHexDigits = "0123456789ABCDEF"
 
+// Built once: one per line took gigabytes on input with many lines.
+var dataformatAQPTrailing = strings.NewReplacer(" ", "=20", "\t", "=09")
+
 func dataformatAQPEncodeRaw(data []byte) string {
 	var sb strings.Builder
 	sb.Grow(len(data))
@@ -582,7 +585,7 @@ func dataformatAQPEncodeRaw(data []byte) string {
 		for j > 0 && (line[j-1] == ' ' || line[j-1] == '\t') {
 			j--
 		}
-		tail := strings.NewReplacer(" ", "=20", "\t", "=09").Replace(line[j:])
+		tail := dataformatAQPTrailing.Replace(line[j:])
 		lines[i] = line[:j] + tail
 		if hasCR {
 			lines[i] += "\r"

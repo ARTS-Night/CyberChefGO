@@ -56,7 +56,10 @@ func extraFilter(s, a string, remove bool) (string, error) {
 	}
 	return b.String(), nil
 }
-func extraConvert(kind string, decode bool, data []byte, args []any) ([]byte, error) {
+// big62 is the digit order of math/big.
+const big62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+func extraConvert(ctx context.Context, kind string, decode bool, data []byte, args []any) ([]byte, error) {
 	defaults := map[string]string{"32": "A-Z2-7=", "45": `0-9A-Z $%*+\-./:`, "58": "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", "62": "0-9A-Za-z"}
 	a := extraAlphabet(engine.ArgString(args, 0, defaults[kind]))
 	n := map[string]int{"32": 32, "45": 45, "58": 58, "62": 62}[kind]
@@ -132,15 +135,9 @@ func extraConvert(kind string, decode bool, data []byte, args []any) ([]byte, er
 		}
 		return out, nil
 	}
-	radix := big.NewInt(int64(n))
 	if !decode {
 		x := new(big.Int).SetBytes(data)
 		var out []byte
-		rem := new(big.Int)
-		for x.Sign() > 0 {
-			x.QuoRem(x, radix, rem)
-			out = append(out, a[rem.Int64()])
-		}
 		if kind == "58" {
 			for _, v := range data {
 				if v != 0 {
@@ -148,11 +145,15 @@ func extraConvert(kind string, decode bool, data []byte, args []any) ([]byte, er
 				}
 				out = append(out, a[0])
 			}
-		} else if len(out) == 0 && len(data) > 0 {
+		} else if x.Sign() == 0 && len(data) > 0 {
 			out = append(out, a[0])
 		}
-		for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
-			out[i], out[j] = out[j], out[i]
+		if x.Sign() > 0 {
+			// Text writes the digits 0-9a-zA-Z, much faster than dividing one at a time.
+			for _, c := range []byte(x.Text(n)) {
+				v := strings.IndexByte(big62, c)
+				out = append(out, a[v])
+			}
 		}
 		return out, nil
 	}
@@ -161,10 +162,13 @@ func extraConvert(kind string, decode bool, data []byte, args []any) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
-	x := new(big.Int)
-	for i := range s {
-		x.Mul(x, radix)
-		x.Add(x, big.NewInt(int64(strings.IndexByte(a, s[i]))))
+	digits := make([]byte, len(s))
+	for i := range digits {
+		digits[i] = byte(strings.IndexByte(a, s[i]))
+	}
+	x, err := digitsToBig(ctx, digits, n)
+	if err != nil {
+		return nil, err
 	}
 	out := x.Bytes()
 	if kind == "58" {
@@ -213,7 +217,7 @@ func registerEncodingExtra(reg *engine.Registry) {
 					if len(data) > engine.MaxTextInput {
 						return fmt.Errorf("input exceeds 8 MiB materialization limit")
 					}
-					out, err := extraConvert(k, d, data, args)
+					out, err := extraConvert(ctx, k, d, data, args)
 					if err != nil {
 						return err
 					}

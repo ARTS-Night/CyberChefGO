@@ -337,14 +337,14 @@ func dataformat_bTextIntegerConversion(ctx context.Context, args []any, in *engi
 			if dataformat_bIntQuote.MatchString(trimmed) {
 				trimmed = trimmed[1 : len(trimmed)-1]
 			}
-			v.SetInt64(0)
+			raw := make([]byte, 0, len(trimmed))
 			for _, r := range trimmed {
 				if r > 255 {
 					return nil, fmt.Errorf("character at position exceeds Latin-1 range (0-255)")
 				}
-				v.Lsh(v, 8)
-				v.Or(v, big.NewInt(int64(r)))
+				raw = append(raw, byte(r))
 			}
+			v.SetBytes(raw)
 		}
 		switch format {
 		case "String":
