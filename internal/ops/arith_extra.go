@@ -324,6 +324,7 @@ func registerArithSets(reg *engine.Registry) {
 		}})
 	}
 }
+
 // cartesianProduct writes every tuple as "(a,b,c)", joined by sep, the last
 // list changing fastest.
 func cartesianProduct(ctx context.Context, lists [][]string, sep string) ([]byte, error) {

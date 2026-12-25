@@ -56,6 +56,7 @@ func extraFilter(s, a string, remove bool) (string, error) {
 	}
 	return b.String(), nil
 }
+
 // big62 is the digit order of math/big.
 const big62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
