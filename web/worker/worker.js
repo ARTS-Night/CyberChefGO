@@ -26,3 +26,25 @@ onmessage = async ({ data }) => {
     postMessage({ id, error: String(error?.message ?? error) });
   }
 };
+
+// Optical Character Recognition: Tesseract.js, served by this site and loaded on first use.
+self.cyberchefOCR = async (image, mode) => {
+  const base = new URL("./tesseract/", self.location.href).href;
+  if (!self.Tesseract) importScripts(`${base}tesseract.min.js`);
+  let fail;
+  const failed = new Promise((_, reject) => (fail = reject));
+  let worker;
+  try {
+    worker = await Promise.race([failed, self.Tesseract.createWorker("eng", mode, {
+      workerPath: `${base}worker.min.js`,
+      corePath: `${base}tesseract-core.wasm.js`,
+      langPath: base,
+      workerBlobURL: false,
+      errorHandler: fail,
+    })]);
+    const { data } = await Promise.race([failed, worker.recognize(image)]);
+    return { text: data.text, confidence: data.confidence };
+  } finally {
+    worker?.terminate();
+  }
+};

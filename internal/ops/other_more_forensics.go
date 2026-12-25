@@ -265,7 +265,7 @@ func otherMoreProgFlags(v uint32) string {
 // ----------------------------------------------------- Randomize palette
 
 func otherMoreRandomizePalette(data []byte, seed string) ([]byte, error) {
-	img, format, err := image.Decode(bytes.NewReader(data))
+	img, format, err := decodeImage(data)
 	if err != nil {
 		return nil, fmt.Errorf("Please enter a valid image file.")
 	}
@@ -466,7 +466,7 @@ func otherMoreScanEmbedded(data []byte, enabled map[string]bool) string {
 // ------------------------------------------------------------ View bit plane
 
 func otherMoreViewBitPlane(data []byte, colourName string, bit int) ([]byte, error) {
-	img, format, err := image.Decode(bytes.NewReader(data))
+	img, format, err := decodeImage(data)
 	if err != nil {
 		return nil, fmt.Errorf("Please enter a valid image file.")
 	}

@@ -39,7 +39,7 @@ jobs:
       - name: Build and test the site
         working-directory: web
         run: |
-          npm install --no-package-lock
+          npm ci
           npm run build
           npm test
           cd .. && GOOS=js GOARCH=wasm go vet ./cmd/wasm

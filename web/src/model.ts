@@ -36,6 +36,8 @@ export interface OpMeta {
   outputType: string;
   mode: "stream" | "buffer" | "materialize";
   flowControl: boolean;
+  /** Sends data elsewhere, so Auto Bake never runs it. */
+  manualBake?: boolean;
   ingredients: Ingredient[];
 }
 

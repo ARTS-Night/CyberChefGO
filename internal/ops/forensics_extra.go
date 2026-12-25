@@ -5,7 +5,6 @@ import (
 	"context"
 	"cyberchefgo/internal/engine"
 	"fmt"
-	"image"
 	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -28,7 +27,7 @@ func registerForensicsExtra(reg *engine.Registry) {
 	optional := []string{"", "R", "G", "B", "A"}
 	ing := []engine.Ingredient{pkOption("Colour Pattern #1", colors...), pkOption("Colour Pattern #2", optional...), pkOption("Colour Pattern #3", optional...), pkOption("Colour Pattern #4", optional...), pkOption("Pixel Order", "Row", "Column"), {Name: "Bit", Type: "number", Value: 0}}
 	add("Extract LSB", ing, func(a []any, b []byte) ([]byte, error) {
-		im, _, e := image.Decode(bytes.NewReader(b))
+		im, _, e := decodeImage(b)
 		if e != nil {
 			return nil, e
 		}
@@ -84,24 +83,40 @@ func registerForensicsExtra(reg *engine.Registry) {
 		return out, nil
 	})
 	add("Extract RGBA", []engine.Ingredient{{Name: "Delimiter", Type: "editableOption", Value: ",", Options: []string{",", " ", "\\r\\n", "\n"}}, {Name: "Include Alpha", Type: "boolean", Value: true}}, func(a []any, b []byte) ([]byte, error) {
-		im, _, e := image.Decode(bytes.NewReader(b))
+		im, _, e := decodeImage(b)
 		if e != nil {
 			return nil, e
 		}
 		delim := engine.ArgString(a, 0, ",")
 		alpha := engine.ArgBool(a, 1, true)
 		bounds := im.Bounds()
-		vals := make([]string, 0, bounds.Dx()*bounds.Dy()*4)
+		channels := 3
+		if alpha {
+			channels = 4
+		}
+		values := bounds.Dx() * bounds.Dy() * channels
+		if len(delim) > maxBuiltOutput/values-3 {
+			return nil, fmt.Errorf("output would exceed %d bytes", maxBuiltOutput)
+		}
+		var out strings.Builder
+		write := func(v uint8) {
+			if out.Len() > 0 {
+				out.WriteString(delim)
+			}
+			out.WriteString(strconv.Itoa(int(v)))
+		}
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
 				c := color.NRGBAModel.Convert(im.At(x, y)).(color.NRGBA)
-				vals = append(vals, strconv.Itoa(int(c.R)), strconv.Itoa(int(c.G)), strconv.Itoa(int(c.B)))
+				write(c.R)
+				write(c.G)
+				write(c.B)
 				if alpha {
-					vals = append(vals, strconv.Itoa(int(c.A)))
+					write(c.A)
 				}
 			}
 		}
-		return []byte(strings.Join(vals, delim)), nil
+		return []byte(out.String()), nil
 	})
 	categories := []string{"Images", "Video", "Audio", "Documents", "Applications", "Archives", "Miscellaneous"}
 	var cats []engine.Ingredient

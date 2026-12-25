@@ -24,4 +24,16 @@ for (const file of ["index.html", "style.css", "worker/worker.js", "worker/memfs
   copyFileSync(join(web, file), join(site, file.split("/").pop()));
 }
 for (const file of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) copyFileSync(join(root, file), join(site, file));
+// Tesseract.js for OCR, from the versions pinned in package-lock.json.
+mkdirSync(join(site, "tesseract"));
+for (const file of [
+  "tesseract.js/dist/tesseract.min.js",
+  "tesseract.js/dist/tesseract.min.js.LICENSE.txt",
+  "tesseract.js/dist/worker.min.js",
+  "tesseract.js/dist/worker.min.js.LICENSE.txt",
+  "tesseract.js-core/tesseract-core.wasm.js",
+  "@tesseract.js-data/eng/4.0.0/eng.traineddata.gz",
+]) {
+  copyFileSync(join(web, "node_modules", file), join(site, "tesseract", file.split("/").pop()));
+}
 console.log(`Built ${site}`);

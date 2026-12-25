@@ -20,6 +20,9 @@ func registerHashesBPwd(reg *engine.Registry) {
 		},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			hash := engine.ArgString(args, 0, "")
+			if cost, err := hashesBBcryptCost(hash); err == nil && cost > maxBcryptCost {
+				return nil, fmt.Errorf("bcrypt cost %d is above the limit of %d", cost, maxBcryptCost)
+			}
 			return materializeOut(ctx, in, env, engine.MaxTextInput, func(data []byte) ([]byte, error) {
 				password := strings.TrimSuffix(string(data), "\n")
 				if hashesBBcryptCompare(hash, []byte(password)) {
