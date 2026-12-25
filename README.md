@@ -92,6 +92,8 @@ third_party/gio/       Gio（本家 main の e415f053）に、X11/Wayland のフ
 tools/                 公式の Categories.json から一覧を生成
 ```
 
+使っている Gio は非公式の改造版です。変更点は [ARTS-Night/gio](https://github.com/ARTS-Night/gio) にまとめています（[本家との差分](https://github.com/ARTS-Night/gio/compare/main...linux-file-drop)）。
+
 ## ライセンス
 
 [Apache License 2.0](LICENSE)（本家 CyberChef と同じライセンス）です。Copyright 2026 ARTS-Night。
