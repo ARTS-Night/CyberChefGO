@@ -16,7 +16,7 @@ CyberChef の基本的な使い方を再実装したデスクトップアプリ�
 v0.3 系の実装で、実際に使えます。公式の操作はほぼそろっていますが、CyberChef を画素単位で再現したものではありません。
 
 - 操作は508件を掲載しています（公式の名前と、いくつかの別名）。
-- 506件を実装済みです。未実装の2件は Optical Character Recognition（枠だけ）と Snefru です（最新の自動生成一覧は OPERATIONS.md）。操作は Go の標準ライブラリだけで、画面は Gio で作っています。
+- 508件すべてを実装しています（最新の自動生成一覧は OPERATIONS.md）。操作は Go の標準ライブラリだけで書いていて、画面は Gio で作っています。`Optical Character Recognition` は、PCに入れた Tesseract を呼び出します。
 - `SHA256` と `SHA512` は、長さを固定した `SHA2` の、CyberChefGO 独自の別名です。
 - 対応状況の一覧と互換性の注意は [OPERATIONS.md](OPERATIONS.md)（`go run ./tools/genops` で生成）にあります。
 - 本家の調査結果、設計、意図的に変えた点は [DESIGN.md](DESIGN.md) にあります。
@@ -30,7 +30,7 @@ GitHub のリリースから実行ファイルをダウンロードし、`SHA256
 
 ### ソースからビルド
 
-必要なのは **Go 1.26以上** です。成果物は `dist/` に作成されます。
+必要なのは **Go 1.26.12以上** です。成果物は `dist/` に作成されます。
 
 ```powershell
 .\build.ps1                 # Windows版
@@ -56,6 +56,19 @@ sudo apt-get install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev lib
 
 Ctrl+F で検索、Ctrl+O で開く、Ctrl+S で保存、Esc でダイアログを閉じます。
 
+## OCR（文字認識）
+
+`Optical Character Recognition` は本家と同じく英語の Tesseract を使います。デスクトップ版では、Tesseract を別途インストールしてください。
+
+- **Windows**: [UB-Mannheim の配布版](https://github.com/UB-Mannheim/tesseract/wiki)
+- **Debian / Ubuntu**: `sudo apt install tesseract-ocr tesseract-ocr-eng`
+
+エンジンモードの `Tesseract only` と `Combined` は、旧方式のデータを含む学習データが必要です。
+
+## 通信する操作
+
+`HTTP request` と `DNS over HTTPS` は入力を外部へ送るため、本家と同じく Auto Bake では実行しません。**BAKE!** を押したときだけ実行します。知らない人のレシピは、内容を確かめてから実行してください。
+
 ## メモリの使い方
 
 操作のパイプラインは `io.Reader` でつながり、出力は専用の一時ディレクトリに書き出します。このディレクトリは終了時に削除します。大きなデータは、画面には先頭だけを表示します（テキストは64 KiB、Hexは16 KiB）。Save は全体を保存します。
@@ -69,7 +82,7 @@ go test ./...
 
 ## 既知の制限
 
-- 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。OCR と Snefru は未実装です。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
+- 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
 - 正規表現は XRegExp ではなく Go の RE2 です。先読み・後読み、後方参照、再帰、XRegExp 独自の構文は使えません。
 - `Regular expression` の出力は `offset<TAB>match` の単純な一覧で、本家のHTMLハイライトではありません。
 - `Sort Object Keys` を指定した `JSON Beautify` は、Go の JSON エンコーダで組み直します。キーの順序や数値の書式が本家と異なる場合があります。

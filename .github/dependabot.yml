@@ -1,0 +1,9 @@
+# Dependabot reads this from the default branch only; other branches are named here.
+version: 2
+updates:
+  - { package-ecosystem: gomod, directory: /, schedule: { interval: weekly } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }
+  - { package-ecosystem: npm, directory: /web, target-branch: pages, schedule: { interval: weekly } }
+  - { package-ecosystem: github-actions, directory: /, target-branch: pages, schedule: { interval: weekly } }
+  - { package-ecosystem: npm, directory: /web, target-branch: server, schedule: { interval: weekly } }
+  - { package-ecosystem: github-actions, directory: /, target-branch: server, schedule: { interval: weekly } }
