@@ -748,9 +748,6 @@ func dataformat_bSwapEndianness(ctx context.Context, args []any, in *engine.Stre
 		if wordLen <= 0 {
 			return nil, fmt.Errorf("Word length must be greater than 0")
 		}
-		if wordLen > maxWordLength {
-			return nil, fmt.Errorf("Word length must be at most %d", maxWordLength)
-		}
 		var input []byte
 		if format == "Hex" {
 			b, err := hex.DecodeString(dataformat_bStripWhitespace(string(data)))

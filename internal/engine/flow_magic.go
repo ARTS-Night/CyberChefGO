@@ -23,7 +23,7 @@ import (
 
 // Magic is intentionally a bounded heuristic, not CyberChef's full language
 // model or exhaustive intensive-mode search.
-const magicInputLimit = 256 << 10
+const magicInputLimit = Unlimited
 const magicNodeLimit = 96
 const magicDepthLimit = 5
 
@@ -206,7 +206,7 @@ func magicCandidates(ctx context.Context, data []byte, intensive bool) ([]magicN
 	if len(data) >= 2 && data[0] == 0x1f && data[1] == 0x8b {
 		r, e := gzip.NewReader(bytes.NewReader(data))
 		if e == nil {
-			b, e := io.ReadAll(io.LimitReader(r, magicInputLimit+1))
+			b, e := io.ReadAll(io.LimitReader(CtxReader{Ctx: ctx, R: r}, magicInputLimit+1))
 			_ = r.Close()
 			add("Gunzip", []any{}, b, e)
 		}
@@ -214,7 +214,7 @@ func magicCandidates(ctx context.Context, data []byte, intensive bool) ([]magicN
 	if len(data) >= 2 && data[0]&15 == 8 && (int(data[0])*256+int(data[1]))%31 == 0 {
 		r, e := zlib.NewReader(bytes.NewReader(data))
 		if e == nil {
-			b, e := io.ReadAll(io.LimitReader(r, magicInputLimit+1))
+			b, e := io.ReadAll(io.LimitReader(CtxReader{Ctx: ctx, R: r}, magicInputLimit+1))
 			_ = r.Close()
 			add("Zlib Inflate", []any{}, b, e)
 		}

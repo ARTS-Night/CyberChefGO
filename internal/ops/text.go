@@ -10,7 +10,7 @@ import (
 	"cyberchefgo/internal/engine"
 )
 
-const materializeLimit int64 = 32 << 20
+const materializeLimit int64 = engine.Unlimited
 
 func registerText(reg *engine.Registry) {
 	registerFindReplace(reg)

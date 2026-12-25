@@ -154,16 +154,6 @@ func TestFlowScopeStopsAndLimits(t *testing.T) {
 			}
 		})
 	}
-	reg.Register(engine.Operation{ID: "Huge", Name: "Huge", Supported: true, Runner: func(_ context.Context, _ []any, _ *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
-		return engine.NewStream(strings.NewReader(strings.Repeat("x", (32<<20)+1)), (32<<20)+1), nil
-	}})
-	result, err := engine.Execute(context.Background(), engine.BakeRequest{Source: engine.Source{Kind: "text", Text: "x"}, Recipe: []engine.Step{{ID: "Huge"}, {ID: "Fork"}}}, reg, store)
-	if result != nil {
-		result.Cleanup()
-	}
-	if err == nil || !strings.Contains(err.Error(), "flow operation input exceeds") {
-		t.Fatalf("expected flow limit error, got %v", err)
-	}
 }
 
 func TestMagicOptions(t *testing.T) {

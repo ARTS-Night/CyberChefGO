@@ -53,11 +53,11 @@ func registerMultimediaExtra(reg *engine.Registry) {
 		name := entry.name
 		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Multimedia", Description: "Transform an image. Output is PNG, except format conversion and channel splitting (ZIP); font faces use a built-in bitmap font. Hermite, Bezier, TIFF and explicit PNG filters are unavailable.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: entry.args, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, 64<<20+1))
+				data, err := io.ReadAll(io.LimitReader(r, engine.Unlimited))
 				if err != nil {
 					return err
 				}
-				if len(data) > 64<<20 {
+				if len(data) > engine.Unlimited {
 					return fmt.Errorf("image input exceeds 64 MiB")
 				}
 				cfg, _, err := image.DecodeConfig(bytes.NewReader(data))

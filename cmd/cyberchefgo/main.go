@@ -51,8 +51,6 @@ func main() {
 		Addr:              net.JoinHostPort(*host, strconv.Itoa(*port)),
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      2 * time.Minute,
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 16,
 	}

@@ -5,7 +5,6 @@ import (
 	"cyberchefgo/internal/engine"
 	"cyberchefgo/internal/ops"
 	"io"
-	"strings"
 	"testing"
 )
 
@@ -39,14 +38,5 @@ func TestFlowBranchAndRegister(t *testing.T) {
 				t.Fatalf("got %q want %q", b, tt.want)
 			}
 		})
-	}
-}
-func TestFlowBufferLimit(t *testing.T) {
-	r, err := engine.Execute(context.Background(), engine.BakeRequest{Source: engine.Source{Kind: "text", Text: strings.Repeat("a", engine.MaxTextInput+1)}, Recipe: []engine.Step{{ID: "Register"}}}, ops.NewRegistry(), nil)
-	if r != nil {
-		r.Cleanup()
-	}
-	if err == nil {
-		t.Fatal("expected input limit error")
 	}
 }

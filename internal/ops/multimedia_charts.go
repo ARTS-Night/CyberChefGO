@@ -23,11 +23,11 @@ func registerMultimediaCharts(reg *engine.Registry) {
 	ing := []engine.Ingredient{opt("Record delimiter", "Line feed", "Line feed", "CRLF"), opt("Field delimiter", "Space", "Space", "Comma", "Semi-colon", "Colon", "Tab"), boo("Use column headers as labels", true), str("X label", ""), str("Y label", ""), str("Colour", "black"), num("Point radius", 10), boo("Use colour from third column", false)}
 	register(reg, engine.Operation{ID: "Scatter_chart", Name: "Scatter chart", Category: "Multimedia", Description: "Plot numeric pairs as an SVG scatter chart.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 		return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-			data, err := io.ReadAll(io.LimitReader(r, 8<<20+1))
+			data, err := io.ReadAll(io.LimitReader(r, engine.Unlimited))
 			if err != nil {
 				return err
 			}
-			if len(data) > 8<<20 {
+			if len(data) > engine.Unlimited {
 				return fmt.Errorf("chart input too large")
 			}
 			record := "\n"

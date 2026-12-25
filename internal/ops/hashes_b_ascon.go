@@ -158,7 +158,7 @@ func registerAscon(reg *engine.Registry) {
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, (64<<20)+1))
+				data, err := io.ReadAll(io.LimitReader(r, engine.Unlimited))
 				if err != nil {
 					return err
 				}
@@ -190,7 +190,7 @@ func registerAscon(reg *engine.Registry) {
 				return nil, fmt.Errorf("Ascon MAC key must be exactly 16 bytes, got %d", len(key))
 			}
 			return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-				data, err := io.ReadAll(io.LimitReader(r, (64<<20)+1))
+				data, err := io.ReadAll(io.LimitReader(r, engine.Unlimited))
 				if err != nil {
 					return err
 				}

@@ -676,9 +676,9 @@ func pgpPubKeyDecrypt(b []byte, args []any, verify bool) ([]byte, error) {
 			if e != nil {
 				return nil, e
 			}
-			payload, e = io.ReadAll(io.LimitReader(zr, 32<<20+1))
+			payload, e = io.ReadAll(io.LimitReader(zr, engine.Unlimited))
 			zr.Close()
-			if e != nil || len(payload) > 32<<20 {
+			if e != nil || len(payload) > engine.Unlimited {
 				return nil, fmt.Errorf("invalid or oversized compressed data")
 			}
 			continue

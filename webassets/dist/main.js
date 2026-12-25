@@ -614,10 +614,14 @@ function validateSteps() {
     }
     return null;
 }
+function setInflight(controller) {
+    state.inflight = controller;
+    dom.bakeBtn.textContent = controller ? "Stop" : "Bake!";
+}
 function invalidateBake() {
     state.jobId++;
     state.inflight?.abort();
-    state.inflight = null;
+    setInflight(null);
 }
 function autoBakePauseReason() {
     if (!dom.autoBake.checked)
@@ -650,7 +654,7 @@ function runBake(stopAfter) {
     clearRecipeError();
     const request = buildRequest(stopAfter);
     const controller = new AbortController();
-    state.inflight = controller;
+    setInflight(controller);
     const jobId = state.jobId;
     setStatus(stopAfter === undefined ? "Baking…" : "Stepping…");
     postBake(request, controller.signal)
@@ -675,7 +679,7 @@ function runBake(stopAfter) {
     })
         .finally(() => {
         if (jobId === state.jobId)
-            state.inflight = null;
+            setInflight(null);
     });
 }
 function scheduleBake() {
@@ -802,12 +806,6 @@ async function loadFile(file) {
     }
     setStatus("Uploading…");
     const token = ++state.fileLoadToken;
-    const max = state.meta?.maxUploadBytes ?? 268435456;
-    if (file.size > max) {
-        dom.inputError.textContent = `File is ${formatBytes(file.size)}; upload limit is ${formatBytes(max)}.`;
-        dom.inputError.hidden = false;
-        return;
-    }
     dom.inputError.hidden = true;
     state.inputHexBytes = null;
     if (state.inputMode === "hex")
@@ -1065,7 +1063,12 @@ function wireRecipeStorage() {
         renderRecipe();
         scheduleBake();
     });
-    dom.bakeBtn.addEventListener("click", () => runBake());
+    dom.bakeBtn.addEventListener("click", () => {
+        if (!state.inflight)
+            return runBake();
+        invalidateBake();
+        setStatus("Stopped", "warn");
+    });
     dom.stepBtn.addEventListener("click", () => {
         if (state.steps.length === 0) {
             showRecipeError("Add a step before pressing Step.");
@@ -1093,7 +1096,7 @@ function wireRecipeStorage() {
         dom.aboutBody.append(el("p", undefined, `Backend: ${state.meta ? state.meta.version : "unknown"}`));
         if (state.meta) {
             const list = el("ul");
-            list.append(el("li", undefined, `Supported operations: ${state.ops.filter((op) => op.supported).length} of ${state.ops.length}`), el("li", undefined, `Upload limit: ${formatBytes(state.meta.maxUploadBytes)}`), el("li", undefined, `Preview bytes: ${formatBytes(state.meta.previewBytes)}`), el("li", undefined, `Auto Bake input limit: ${formatBytes(state.meta.autoBakeInputLimit)}`));
+            list.append(el("li", undefined, `Supported operations: ${state.ops.filter((op) => op.supported).length} of ${state.ops.length}`), el("li", undefined, `Preview bytes: ${formatBytes(state.meta.previewBytes)}`), el("li", undefined, `Auto Bake input limit: ${formatBytes(state.meta.autoBakeInputLimit)}`));
             dom.aboutBody.append(list);
         }
         dom.aboutDialog.showModal();

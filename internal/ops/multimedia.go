@@ -15,7 +15,8 @@ import (
 	"cyberchefgo/internal/engine"
 )
 
-const multimediaMaxPixels = 16000000
+// multimediaMaxPixels only keeps pixel arithmetic from overflowing.
+const multimediaMaxPixels = 1 << 31
 
 func registerMultimedia(reg *engine.Registry) {
 	registerMultimediaExtra(reg)
@@ -47,11 +48,11 @@ func registerMultimedia(reg *engine.Registry) {
 		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Multimedia", Description: "Process image data.", Supported: true, InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: e.args,
 			Runner: func(ctx context.Context, args []any, in *engine.Stream, _ *engine.Env) (*engine.Stream, error) {
 				return engine.PipeTransform(ctx, in, func(r io.Reader, w io.Writer) error {
-					data, err := io.ReadAll(io.LimitReader(r, 64<<20+1))
+					data, err := io.ReadAll(io.LimitReader(r, engine.Unlimited))
 					if err != nil {
 						return err
 					}
-					if len(data) > 64<<20 {
+					if len(data) > engine.Unlimited {
 						return fmt.Errorf("image input exceeds 64 MiB")
 					}
 					if name == "Generate Image" {

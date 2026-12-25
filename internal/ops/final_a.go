@@ -10,11 +10,12 @@ import (
 	"cyberchefgo/internal/engine"
 )
 
-func finalABcrypt(password, salt []byte, rounds int) (string, error) {
+func finalABcrypt(ctx context.Context, password, salt []byte, rounds int) (string, error) {
 	if len(salt) != 16 || rounds < 4 || rounds > maxBcryptCost {
 		return "", fmt.Errorf("bcrypt requires a 16-byte salt and rounds between 4 and %d", maxBcryptCost)
 	}
-	return fmt.Sprintf("$2a$%02d$%s%s", rounds, hashesBBcryptEncoding.EncodeToString(salt), hashesBBcryptHash(password, salt, rounds)), nil
+	hash := hashesBBcryptHash(ctx, password, salt, rounds)
+	return fmt.Sprintf("$2a$%02d$%s%s", rounds, hashesBBcryptEncoding.EncodeToString(salt), hash), ctx.Err()
 }
 
 func registerFinalA(reg *engine.Registry) {
@@ -34,7 +35,7 @@ func registerFinalA(reg *engine.Registry) {
 			if _, err = io.ReadFull(rand.Reader, salt); err != nil {
 				return err
 			}
-			hash, err := finalABcrypt(password, salt, rounds)
+			hash, err := finalABcrypt(ctx, password, salt, rounds)
 			if err != nil {
 				return err
 			}
