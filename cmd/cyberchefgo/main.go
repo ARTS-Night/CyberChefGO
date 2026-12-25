@@ -8,6 +8,8 @@ import (
 	"image/color"
 	"log"
 	"os"
+	"slices"
+	"sync"
 	"time"
 
 	"cyberchefgo/internal/engine"
@@ -17,6 +19,7 @@ import (
 	"gioui.org/f32"
 	"gioui.org/font"
 	"gioui.org/font/gofont"
+	"gioui.org/font/opentype"
 	"gioui.org/io/event"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
@@ -27,6 +30,8 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"gioui.org/x/explorer"
+	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/gomono"
 )
 
 type (
@@ -107,7 +112,7 @@ func main() {
 // newTheme returns a theme with its own shaper; shapers are not safe to share between windows.
 func newTheme() *material.Theme {
 	th := material.NewTheme()
-	th.Shaper = text.NewShaper(text.WithCollection(gofont.Collection()))
+	th.Shaper = text.NewShaper(text.WithCollection(fonts()))
 	th.Face = "Segoe UI, Go"
 	th.TextSize = 13
 	return th
@@ -305,3 +310,17 @@ func (u *ui) banner(gtx C) D {
 		)
 	}))
 }
+
+// fonts is the three faces the window uses. gofont.Collection would parse all
+// twelve at start, which took about three times the memory.
+var fonts = sync.OnceValue(func() []font.FontFace {
+	faces := slices.Clip(gofont.Regular())
+	for _, ttf := range [][]byte{gobold.TTF, gomono.TTF} {
+		face, err := opentype.ParseCollection(ttf)
+		if err != nil {
+			panic(err) // the fonts are compiled in
+		}
+		faces = append(faces, face...)
+	}
+	return faces
+})

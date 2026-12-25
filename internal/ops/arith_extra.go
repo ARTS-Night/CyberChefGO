@@ -249,7 +249,8 @@ func registerArithSets(reg *engine.Registry) {
 					if len(arr) == 0 {
 						return []byte(""), nil
 					}
-					if len(arr) > 18 {
+					// Each element is in half of the subsets.
+					if len(arr) > 18 || len(data)<<(len(arr)-1) > maxBuiltOutput {
 						return nil, engine.ErrLimitExceeded
 					}
 					out := make([]string, 0, 1<<uint(len(arr)))
@@ -279,67 +280,116 @@ func registerArithSets(reg *engine.Registry) {
 				a := strings.Split(sets[0], item)
 				b := strings.Split(sets[1], item)
 				out := []string{}
-				contains := func(list []string, s string) bool {
+				set := func(list []string) map[string]bool {
+					m := make(map[string]bool, len(list))
 					for _, x := range list {
-						if x == s {
-							return true
+						m[x] = true
+					}
+					return m
+				}
+				// keep appends the items of list whose presence in other is want.
+				keep := func(list, other []string, want bool) {
+					in := set(other)
+					for _, x := range list {
+						if in[x] == want {
+							out = append(out, x)
 						}
 					}
-					return false
 				}
 				switch name {
 				case "Set Union":
+					seen := map[string]bool{}
 					for _, x := range append(a, b...) {
-						if !contains(out, x) {
+						if !seen[x] {
+							seen[x] = true
 							out = append(out, x)
 						}
 					}
 				case "Set Intersection":
-					for _, x := range a {
-						if contains(b, x) {
-							out = append(out, x)
-						}
-					}
+					keep(a, b, true)
 				case "Set Difference":
-					for _, x := range a {
-						if !contains(b, x) {
-							out = append(out, x)
-						}
-					}
+					keep(a, b, false)
 				case "Symmetric Difference":
-					for _, x := range a {
-						if !contains(b, x) {
-							out = append(out, x)
-						}
-					}
-					for _, x := range b {
-						if !contains(a, x) {
-							out = append(out, x)
-						}
-					}
+					keep(a, b, false)
+					keep(b, a, false)
 				case "Cartesian Product":
-					out = append(out, a...)
-					for _, s := range sets[1:] {
-						next := []string{}
-						for _, x := range out {
-							for _, y := range strings.Split(s, item) {
-								if len(next) > 1000000 {
-									return nil, engine.ErrLimitExceeded
-								}
-								next = append(next, x+","+y)
-							}
-						}
-						out = next
+					lists := make([][]string, len(sets))
+					for i, s := range sets {
+						lists[i] = strings.Split(s, item)
 					}
-					for i, x := range out {
-						out[i] = "(" + x + ")"
-					}
+					return cartesianProduct(ctx, lists, item)
 				}
 				return []byte(strings.Join(out, item)), nil
 			})
 		}})
 	}
 }
+// cartesianProduct writes every tuple as "(a,b,c)", joined by sep, the last
+// list changing fastest.
+func cartesianProduct(ctx context.Context, lists [][]string, sep string) ([]byte, error) {
+	const maxTuples = 1_000_000
+	count := 1
+	for _, l := range lists {
+		if count *= len(l); count > maxTuples {
+			return nil, engine.ErrLimitExceeded
+		}
+	}
+	size := count * (len(lists) + 1 + len(sep))
+	for _, l := range lists {
+		n := 0
+		for _, x := range l {
+			n += len(x)
+		}
+		if size += n * (count / len(l)); size > maxBuiltOutput {
+			return nil, engine.ErrLimitExceeded
+		}
+	}
+	// Lists of one item never change; skipping them keeps each tuple cheap.
+	var varying []int
+	at := make([]int, len(lists))
+	for i, l := range lists {
+		if len(l) > 1 {
+			varying = append(varying, i)
+		}
+	}
+	var fixed strings.Builder
+	var b strings.Builder
+	if len(varying) == 0 {
+		for _, l := range lists {
+			fixed.WriteString(l[0])
+			fixed.WriteByte(',')
+		}
+		return []byte("(" + strings.TrimSuffix(fixed.String(), ",") + ")"), nil
+	}
+	b.Grow(size)
+	for t := range count {
+		if t%1000 == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+		}
+		if t > 0 {
+			b.WriteString(sep)
+		}
+		b.WriteByte('(')
+		for i, l := range lists {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			b.WriteString(l[at[i]])
+		}
+		b.WriteByte(')')
+		for k := len(varying) - 1; k >= 0; k-- {
+			i := varying[k]
+			if at[i]++; at[i] < len(lists[i]) {
+				break
+			}
+			at[i] = 0
+		}
+	}
+	return []byte(b.String()), nil
+}
+
 func registerArithModular(reg *engine.Registry) {
 	for _, name := range []string{"Extended GCD", "Modular Inverse", "Modular Exponentiation"} {
 		name := name
