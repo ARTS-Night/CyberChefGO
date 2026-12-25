@@ -314,9 +314,6 @@ func compressionMoreLZStringCoreDecompress(units []uint16, reset uint16, decode 
 		if int64(len(result)) > max {
 			return nil, fmt.Errorf("LZString: decompressed output exceeds %d code units", max)
 		}
-		if dictSize > 1<<20 {
-			return nil, fmt.Errorf("LZString: dictionary grew too large")
-		}
 		next := append(append([]uint16(nil), w...), entry[0])
 		set(dictSize, next)
 		dictSize++

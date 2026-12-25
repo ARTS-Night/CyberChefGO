@@ -511,8 +511,8 @@ func utilsMoreToCIRegex(s string) string {
 
 func utilsMoreAllCasings(s string) (string, error) {
 	runes := []rune(strings.ToLower(s))
-	if len(runes) > 16 {
-		return "", fmt.Errorf("input too long for Get All Casings (max 16 characters)")
+	if len(runes) > 62 { // the number of casings no longer fits an int
+		return "", fmt.Errorf("input too long for Get All Casings (max 62 characters)")
 	}
 	total := 1 << len(runes)
 	var out strings.Builder

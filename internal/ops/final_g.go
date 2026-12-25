@@ -15,7 +15,7 @@ import (
 
 func registerFinalG(reg *engine.Registry) {
 	register(reg, engine.Operation{ID: "JavaScript_Parser", Name: "JavaScript Parser", Category: "Code tidy", Description: "Parses JavaScript into an ESTree-style syntax tree. Some modern syntax and early-error checks are unsupported; tolerant recovery is best-effort.", Supported: true, InputType: "text", OutputType: "text", Mode: "materialize", Ingredients: []engine.Ingredient{{Name: "Location", Type: "boolean", Value: false}, {Name: "Range", Type: "boolean", Value: false}, {Name: "Tolerant", Type: "boolean", Value: false}, {Name: "Source type", Type: "option", Value: "Script", Options: []string{"Script", "Module"}}}, Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
-		b, e := materialize(ctx, in, env, 16<<20)
+		b, e := materialize(ctx, in, env, engine.Unlimited)
 		if e != nil {
 			return nil, e
 		}
