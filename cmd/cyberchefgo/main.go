@@ -41,7 +41,7 @@ type (
 
 const (
 	bold    = font.Bold
-	version = "0.4.1"
+	version = "0.4.2"
 )
 
 func rgb(v uint32) color.NRGBA { return color.NRGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
