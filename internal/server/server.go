@@ -79,6 +79,7 @@ type bakeResponse struct {
 }
 
 func (s *Server) bake(w http.ResponseWriter, r *http.Request) {
+	defer engine.ReleaseMemory() // runs last, when the bake's buffers are unused
 	body := http.MaxBytesReader(w, r.Body, engine.MaxJSONBody)
 	defer body.Close()
 	var req engine.BakeRequest
