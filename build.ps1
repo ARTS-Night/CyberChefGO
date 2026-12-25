@@ -15,7 +15,7 @@ if (-not $Target) {
     }
 }
 if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
-    Write-Error 'Go 1.23 or later is required and must be on PATH.'
+    Write-Error 'Go 1.26.12 or later is required and must be on PATH.'
     exit 1
 }
 

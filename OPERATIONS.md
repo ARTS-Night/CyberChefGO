@@ -14,7 +14,7 @@ CyberChefGO は GCHQ CyberChef の軽量な再実装です。公式カタログ�
 
 <!-- BEGIN GENERATED OPERATIONS -->
 
-全 508 件: ✅ 実装済み 506 件 / 🚧 制御フロー未対応 0 件 / ❌ 未実装 2 件。この表は `go run ./tools/genops` が実際の登録状態から生成します（手で編集しないでください）。
+全 508 件: ✅ 実装済み 508 件 / 🚧 制御フロー未対応 0 件 / ❌ 未実装 0 件。この表は `go run ./tools/genops` が実際の登録状態から生成します（手で編集しないでください）。
 
 | CyberChef 操作名 | recipe ID | カテゴリ | 状態 | 処理方式 | ingredients (name: type = default) |
 |---|---|---|---|---|---|
@@ -352,7 +352,7 @@ CyberChefGO は GCHQ CyberChef の軽量な再実装です。公式カタログ�
 | SM3 | `SM3` | Hashing | ✅ | stream | `Length: number = 256`, `Rounds: number = 64` |
 | SSDEEP | `SSDEEP` | Hashing | ✅ | materialize | — |
 | Shake | `Shake` | Hashing | ✅ | stream | `Capacity: option = 256`, `Size: number = 512` |
-| Snefru | `Snefru` | Hashing | ❌ | — | — |
+| Snefru | `Snefru` | Hashing | ✅ | stream | `Size: number = 128`, `Rounds: option = 8` |
 | Streebog | `Streebog` | Hashing | ✅ | stream | `Digest length: option = 256` |
 | TCP/IP Checksum | `TCP/IP_Checksum` | Hashing | ✅ | stream | — |
 | Whirlpool | `Whirlpool` | Hashing | ✅ | stream | `Variant: option = Whirlpool`, `Rounds: number = 10` |
@@ -381,7 +381,7 @@ CyberChefGO は GCHQ CyberChef の軽量な再実装です。公式カタログ�
 | Image Opacity | `Image_Opacity` | Multimedia | ✅ | materialize | `Opacity (%): number = 100` |
 | Invert Image | `Invert_Image` | Multimedia | ✅ | materialize | — |
 | Normalise Image | `Normalise_Image` | Multimedia | ✅ | materialize | — |
-| Optical Character Recognition | `Optical_Character_Recognition` | Multimedia | ❌ | — | `Show confidence: boolean = true`, `OCR Engine Mode: option = LSTM only` |
+| Optical Character Recognition | `Optical_Character_Recognition` | Multimedia | ✅ | materialize | `Show confidence: boolean = true`, `OCR Engine Mode: option = LSTM only` |
 | Play Media | `Play_Media` | Multimedia | ✅ | materialize | `Input format: option = Raw` |
 | Render Image | `Render_Image` | Multimedia | ✅ | materialize | `Input format: option = Raw` |
 | Render PDF | `Render_PDF` | Multimedia | ✅ | materialize | — |

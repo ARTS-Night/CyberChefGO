@@ -51,6 +51,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
 .brand-name { font-size: 16px; font-weight: 700; letter-spacing: .2px; }
 .brand-sub { font-size: 10px; color: #a3b4c8; }
+.brand-sub a { color: inherit; }
 
 .header-badges { display: flex; gap: 5px; align-items: center; flex: 1; min-width: 0; overflow: hidden; }
 

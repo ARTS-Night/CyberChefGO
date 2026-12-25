@@ -40,7 +40,7 @@ jobs:
       - name: Build embedded UI
         working-directory: web
         run: |
-          npm install --no-package-lock
+          npm ci
           npm run check
           npm test
           npm run build

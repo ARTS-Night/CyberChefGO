@@ -18,7 +18,7 @@ CyberChef の基本的な使い方を再実装した、手元で動かすため�
 v0.2 系の実装で、実際に使えます。公式の操作はほぼそろっていますが、CyberChef を画素単位で再現したものではありません。
 
 - 操作は508件を掲載しています（公式の名前と、いくつかの別名）。
-- 506件を実装済みです。未実装の2件は Optical Character Recognition（枠だけ）と Snefru です（最新の自動生成一覧は OPERATIONS.md）。すべて Go の標準ライブラリだけで書いていて、外部モジュールはありません。
+- 508件すべてを実装しています（最新の自動生成一覧は OPERATIONS.md）。すべて Go の標準ライブラリだけで書いていて、外部モジュールはありません。
 - `SHA256` と `SHA512` は、長さを固定した `SHA2` の、CyberChefGO 独自の別名です。
 - 対応状況の一覧と互換性の注意は [OPERATIONS.md](OPERATIONS.md)（`go run ./tools/genops` で生成）にあります。
 - 本家の調査結果、設計、意図的に変えた点は [DESIGN.md](DESIGN.md) にあります。
@@ -27,7 +27,7 @@ v0.2 系の実装で、実際に使えます。公式の操作はほぼそろっ
 
 ### ソースからビルド
 
-リポジトリのルートで実行してください。必要なのは **Go 1.23以上** です。ビルド済みのフロントエンドは `webassets/dist` に含まれているため、通常のビルドにはNode.jsは不要です。
+リポジトリのルートで実行してください。必要なのは **Go 1.26.12以上** です。ビルド済みのフロントエンドは `webassets/dist` に含まれているため、通常のビルドにはNode.jsは不要です。
 
 ビルドスクリプトを引数なしで実行すると、WindowsかLinuxを選べます。成果物は `dist/` に作成されます。
 
@@ -66,7 +66,7 @@ Node.js 20以上が必要です。埋め込み用ファイルを再生成して�
 
 ```sh
 cd web
-npm install --no-package-lock
+npm ci
 npm run check
 npm test
 npm run build     # ../webassets/dist を更新
@@ -192,7 +192,7 @@ GitHub Actions（このブランチ）：
 
 ## 既知の制限
 
-- 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。OCR と Snefru は未実装です。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
+- 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。`Optical Character Recognition` には Tesseract の別途インストール（英語データ込み）が必要です。`HTTP request` と `DNS over HTTPS` は、Auto Bake では実行せず、**BAKE!** を押したときだけ実行します。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
 - 正規表現は XRegExp ではなく Go の RE2 です。先読み・後読み、後方参照、再帰、XRegExp 独自の構文は使えません。
 - `Regular expression` の出力は `offset<TAB>match` の単純な一覧で、本家のHTMLハイライトではありません。
 - `Sort Object Keys` を指定した `JSON Beautify` は、Go の JSON エンコーダで組み直します。キーの順序や数値の書式が本家と異なる場合があります。

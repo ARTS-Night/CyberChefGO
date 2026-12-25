@@ -626,6 +626,10 @@ function autoBakePauseReason() {
     if (limit > 0 && currentInputSize() > limit) {
         return `Auto Bake paused: input exceeds ${formatBytes(limit)}; press Bake!`;
     }
+    const manual = state.steps.find((step) => !step.disabled && state.opById.get(step.id)?.manualBake);
+    if (manual) {
+        return `Auto Bake paused: ${state.opById.get(manual.id)?.name ?? manual.id} uses the network; press Bake!`;
+    }
     const heavy = state.steps.find((step) => !step.disabled && state.opById.get(step.id)?.mode === "materialize");
     if (heavy && currentInputSize() > 256 * 1024) {
         return `Auto Bake paused: ${state.opById.get(heavy.id)?.name ?? heavy.id} requires full input; press Bake!`;

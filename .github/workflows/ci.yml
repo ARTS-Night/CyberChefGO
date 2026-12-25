@@ -43,7 +43,7 @@ jobs:
 
       - name: Install frontend build dependency
         working-directory: web
-        run: npm install --no-package-lock
+        run: npm ci
 
       - name: TypeScript check
         working-directory: web

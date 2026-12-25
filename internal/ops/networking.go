@@ -42,6 +42,12 @@ func networkingBool(name string, v bool) engine.Ingredient {
 	return engine.Ingredient{Name: name, Type: "boolean", Value: v}
 }
 func registerNetworking(reg *engine.Registry) {
+	// Like upstream, these send the input away, so they never run by themselves.
+	defer func() {
+		for _, id := range []string{"HTTP_request", "DNS_over_HTTPS"} {
+			reg.GetMust(id).ManualBake = true
+		}
+	}()
 	registerNetworkingMore(reg)
 	networkingOp(reg, "Parse UDP", []engine.Ingredient{networkingOption("Input format", "Hex", "Raw")}, networkingUDP)
 	networkingOp(reg, "Parse URI", nil, networkingURI)

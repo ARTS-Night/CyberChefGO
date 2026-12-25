@@ -16,7 +16,7 @@ fi
 case "$target" in windows|linux) ;; *) echo 'Target must be windows or linux.' >&2; exit 1 ;; esac
 case "$arch" in amd64|arm64) ;; *) echo 'Architecture must be amd64 or arm64.' >&2; exit 1 ;; esac
 if ! command -v go >/dev/null 2>&1; then
-    echo 'Go 1.23 or later is required and must be on PATH.' >&2
+    echo 'Go 1.26.12 or later is required and must be on PATH.' >&2
     exit 1
 fi
 filename="cyberchefgo-$target-$arch"

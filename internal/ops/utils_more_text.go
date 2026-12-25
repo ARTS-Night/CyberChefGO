@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -144,8 +145,11 @@ func utilsMoreRegisterText(reg *engine.Registry) {
 		if n < 0 {
 			n = 0
 		}
-		fill := strings.Repeat(string(chr), n)
 		lines := strings.Split(string(b), "\n")
+		if n > maxPadLength || n > maxPadTotal/len(string(chr))/len(lines) {
+			return "", fmt.Errorf("padding would add more than %d bytes", maxPadTotal)
+		}
+		fill := strings.Repeat(string(chr), n)
 		for i, line := range lines {
 			if engine.ArgString(a, 0, "Start") == "Start" {
 				lines[i] = fill + line
@@ -185,9 +189,10 @@ func utilsMoreRegisterText(reg *engine.Registry) {
 	}))
 
 	// Sleep
-	reg.Register(utilsMoreBytesOp("Sleep", "Sleep", "Utils", []engine.Ingredient{
+	sleep := utilsMoreBytesOp("Sleep", "Sleep", "Utils", []engine.Ingredient{
 		utilsMoreNumber("Time (ms)", 1000),
-	}, func(b []byte, a []any) ([]byte, error) {
+	}, nil)
+	sleep.Runner = func(ctx context.Context, a []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
 		ms := engine.ArgInt(a, 0, 1000)
 		if ms < 0 {
 			ms = 0
@@ -197,9 +202,14 @@ func utilsMoreRegisterText(reg *engine.Registry) {
 		}
 		t := time.NewTimer(time.Duration(ms) * time.Millisecond)
 		defer t.Stop()
-		<-t.C
-		return b, nil
-	}))
+		select {
+		case <-t.C:
+			return in, nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	reg.Register(sleep)
 
 	// Sort
 	reg.Register(utilsMoreStringOp("Sort", "Sort", "Utils", []engine.Ingredient{
