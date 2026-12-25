@@ -4,6 +4,11 @@ package ops
 // and compatibility characters most often seen in CyberChef recipes. The
 // tables are written as source data rather than loaded from a dependency.
 
+import (
+	"cmp"
+	"slices"
+)
+
 type dataformat_bDecomp struct {
 	from, to string
 }
@@ -104,17 +109,17 @@ func dataformat_bNormalise(s string, form string) string {
 	for _, r := range s {
 		b = dataformat_bAppendDecomp(b, r, compat)
 	}
-	// Canonical ordering of combining marks.
-	for i := 1; i < len(b); i++ {
-		ci := dataformat_bCombiningClass(b[i])
-		if ci == 0 {
-			continue
+	// Canonical ordering: sort each run of combining marks by class, keeping the
+	// order within a class.
+	for start := 0; start < len(b); {
+		end := start
+		for end < len(b) && dataformat_bCombiningClass(b[end]) != 0 {
+			end++
 		}
-		j := i
-		for j > 0 && dataformat_bCombiningClass(b[j-1]) > ci {
-			b[j-1], b[j] = b[j], b[j-1]
-			j--
-		}
+		slices.SortStableFunc(b[start:end], func(x, y rune) int {
+			return cmp.Compare(dataformat_bCombiningClass(x), dataformat_bCombiningClass(y))
+		})
+		start = end + 1
 	}
 	if !compose {
 		return string(b)
@@ -132,37 +137,38 @@ func dataformat_bNormalise(s string, form string) string {
 	return string(out)
 }
 
+// Looked up per input character, so the tables are indexed once.
+var dataformat_bCanonicalByRune = dataformat_bIndex(dataformat_bCanonicalDecomps)
+var dataformat_bCompatByRune = dataformat_bIndex(dataformat_bCompatDecomps)
+
+func dataformat_bIndex(list []dataformat_bDecomp) map[rune]string {
+	m := make(map[rune]string, len(list))
+	for _, d := range list {
+		r := []rune(d.from)[0]
+		if _, ok := m[r]; !ok {
+			m[r] = d.to
+		}
+	}
+	return m
+}
+
 func dataformat_bAppendDecomp(out []rune, r rune, compat bool) []rune {
 	if compat {
-		for _, d := range dataformat_bCompatDecomps {
-			if []rune(d.from)[0] == r {
-				for _, nr := range d.to {
-					out = dataformat_bAppendDecomp(out, nr, true)
-				}
-				return out
+		if to, ok := dataformat_bCompatByRune[r]; ok {
+			for _, nr := range to {
+				out = dataformat_bAppendDecomp(out, nr, true)
 			}
+			return out
 		}
 		if r >= 0xff01 && r <= 0xff5e {
 			return append(out, r-0xfee0)
 		}
 	}
-	for _, d := range dataformat_bCanonicalDecomps {
-		if []rune(d.from)[0] == r {
-			for _, nr := range d.to {
-				out = dataformat_bAppendDecomp(out, nr, false)
-			}
-			return out
+	if to, ok := dataformat_bCanonicalByRune[r]; ok {
+		for _, nr := range to {
+			out = dataformat_bAppendDecomp(out, nr, false)
 		}
-	}
-	if compat {
-		for _, d := range dataformat_bCanonicalDecomps {
-			if []rune(d.from)[0] == r {
-				for _, nr := range d.to {
-					out = dataformat_bAppendDecomp(out, nr, true)
-				}
-				return out
-			}
-		}
+		return out
 	}
 	return append(out, r)
 }

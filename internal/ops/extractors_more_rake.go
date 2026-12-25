@@ -50,7 +50,7 @@ func extractorsMoreRAKE(data []byte, args []any) ([]byte, error) {
 				continue
 			}
 			freq[token]++
-			if _, ok := freqMapIndex(freq, tokens, token); !ok {
+			if freq[token] == 1 {
 				tokens = append(tokens, token)
 			}
 		}
@@ -75,31 +75,19 @@ func extractorsMoreRAKE(data []byte, args []any) ([]byte, error) {
 	for i, t := range tokens {
 		index[t] = i
 	}
-	matrix := make([][]float64, len(tokens))
-	for i := range matrix {
-		matrix[i] = make([]float64, len(tokens))
-	}
-	for _, phrase := range phrases {
-		for _, w1 := range phrase {
-			i, ok1 := index[w1]
-			if !ok1 {
-				continue
-			}
-			for _, w2 := range phrase {
-				if j, ok := index[w2]; ok {
-					matrix[i][j]++
-				}
-			}
-		}
-	}
+	// A word's degree is the total length of the phrases it occurs in, counted
+	// once per occurrence. A words-by-words table would need gigabytes.
 	degree := make([]float64, len(tokens))
-	for i := range tokens {
-		var d float64
-		for j := range tokens {
-			d += matrix[j][i]
+	for _, phrase := range phrases {
+		for _, w := range phrase {
+			if i, ok := index[w]; ok {
+				degree[i] += float64(len(phrase))
+			}
 		}
+	}
+	for i := range tokens {
 		if freq[tokens[i]] > 0 {
-			degree[i] = d / float64(freq[tokens[i]])
+			degree[i] /= float64(freq[tokens[i]])
 		}
 	}
 
@@ -128,17 +116,6 @@ func extractorsMoreRAKE(data []byte, args []any) ([]byte, error) {
 		b.WriteString(r.keyword)
 	}
 	return []byte(b.String()), nil
-}
-
-// freqMapIndex reports whether token is already present in tokens. The freq
-// map argument is unused but kept to mirror the reference data structures.
-func freqMapIndex(_ map[string]int, tokens []string, token string) (int, bool) {
-	for i, t := range tokens {
-		if t == token {
-			return i, true
-		}
-	}
-	return 0, false
 }
 
 const rakeStopWords = "i,me,my,myself,we,our,ours,ourselves,you,you're,you've,you'll,you'd,your,yours,yourself,yourselves,he,him,his,himself,she,she's,her,hers,herself,it,it's,its,itsef,they,them,their,theirs,themselves,what,which,who,whom,this,that,that'll,these,those,am,is,are,was,were,be,been,being,have,has,had,having,do,does',did,doing,a,an,the,and,but,if,or,because,as,until,while,of,at,by,for,with,about,against,between,into,through,during,before,after,above,below,to,from,up,down,in,out,on,off,over,under,again,further,then,once,here,there,when,where,why,how,all,any,both,each,few,more,most,other,some,such,no,nor,not,only,own,same,so,than,too,very,s,t,can,will,just,don,don't,should,should've,now,d,ll,m,o,re,ve,y,ain,aren,aren't,couldn,couldn't,didn,didn't,doesn,doesn't,hadn,hadn't,hasn,hasn't,haven,haven't,isn,isn't,ma,mightn,mightn't,mustn,mustn't,needn,needn't,shan,shan't,shouldn,shouldn't,wasn,wasn't,weren,weren't,won,won't,wouldn,wouldn't"
