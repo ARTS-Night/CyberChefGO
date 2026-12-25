@@ -293,6 +293,8 @@ SOFTWARE.
 
 ### github.com/go-text/typesetting v0.3.5
 
+`third_party/typesetting` に同梱し、`bidi/bracket.go` の括弧の並べ替えを、閉じ括弧のたびではなく最後に1回だけ行うように変更しています。
+
 ```text
 This project is provided under the terms of the UNLICENSE or
 the BSD license denoted by the following SPDX identifier:

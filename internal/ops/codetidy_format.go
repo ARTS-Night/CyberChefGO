@@ -18,12 +18,13 @@ func registerCodeTidyFormat(r *engine.Registry) {
 		if name == "Generic Code Beautify" {
 			ing = nil
 		}
-		codetidyAdd(r, name, ing, func(_ context.Context, a []any, b []byte) ([]byte, error) {
+		codetidyAdd(r, name, ing, func(ctx context.Context, a []any, b []byte) ([]byte, error) {
 			tab := "    "
 			if name != "Generic Code Beautify" {
 				tab = engine.ArgString(a, 0, "\t")
 			}
-			return []byte(codetidyBraces(string(b), tab)), nil
+			out, err := codetidyBraces(ctx, string(b), tab)
+			return []byte(out), err
 		})
 	}
 	codetidyAdd(r, "XML Beautify", indent, codetidyXMLPretty)
@@ -34,7 +35,12 @@ func registerCodeTidyFormat(r *engine.Registry) {
 		return []byte(codetidySQL(string(b), true)), nil
 	})
 }
-func codetidyBraces(s, indent string) string {
+
+// codetidyMaxOutput bounds indented output: it grows with the square of the
+// nesting depth.
+const codetidyMaxOutput = 64 << 20
+
+func codetidyBraces(ctx context.Context, s, indent string) (string, error) {
 	var out strings.Builder
 	depth := 0
 	line := true
@@ -44,7 +50,10 @@ func codetidyBraces(s, indent string) string {
 	space := false
 	write := func(c byte) {
 		if line {
-			out.WriteString(strings.Repeat(indent, depth))
+			// Stops one past the limit, which the loop below then reports.
+			for i := 0; i < depth && out.Len() <= codetidyMaxOutput; i++ {
+				out.WriteString(indent)
+			}
 			line = false
 		}
 		if space && out.Len() > 0 {
@@ -61,6 +70,12 @@ func codetidyBraces(s, indent string) string {
 		}
 	}
 	for i := 0; i < len(s); i++ {
+		if out.Len() > codetidyMaxOutput {
+			return "", fmt.Errorf("%w: output exceeds %d bytes", engine.ErrLimitExceeded, codetidyMaxOutput)
+		}
+		if i%4096 == 0 && ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		c := s[i]
 		if quote != 0 {
 			write(c)
@@ -138,7 +153,7 @@ func codetidyBraces(s, indent string) string {
 			write(c)
 		}
 	}
-	return strings.TrimSpace(out.String())
+	return strings.TrimSpace(out.String()), nil
 }
 
 type codetidyXMLToken struct {
@@ -149,7 +164,7 @@ type codetidyXMLToken struct {
 	parent int
 }
 
-func codetidyXMLPretty(_ context.Context, a []any, b []byte) ([]byte, error) {
+func codetidyXMLPretty(ctx context.Context, a []any, b []byte) ([]byte, error) {
 	d := xml.NewDecoder(bytes.NewReader(b))
 	var tokens []codetidyXMLToken
 	var stack []int
@@ -206,9 +221,20 @@ func codetidyXMLPretty(_ context.Context, a []any, b []byte) ([]byte, error) {
 		}
 		if i > 0 && t.kind != 3 && !t.mixed && (t.parent < 0 || !tokens[t.parent].mixed) {
 			out.WriteByte('\n')
-			out.WriteString(strings.Repeat(indent, t.depth))
+			for range t.depth {
+				if out.Len() > codetidyMaxOutput {
+					break
+				}
+				out.WriteString(indent)
+			}
 		}
 		out.WriteString(t.raw)
+		if out.Len() > codetidyMaxOutput {
+			return nil, fmt.Errorf("%w: output exceeds %d bytes", engine.ErrLimitExceeded, codetidyMaxOutput)
+		}
+		if i%4096 == 0 && ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 	}
 	return []byte(out.String()), nil
 }

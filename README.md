@@ -100,6 +100,8 @@ cmd/cyberchefgo/       画面（GUI）
 internal/engine/       操作の登録、ストリーム、レシピ実行、上限、一時ファイル
 internal/ops/          実装済みの操作と未対応の枠
 internal/catalog/      公式の操作一覧から生成したデータ
+third_party/typesetting/ go-text/typesetting v0.3.5 に、括弧の多いコードの編集が
+                       遅くなる点の修正（bidi/bracket.go）を加えたもの
 third_party/gio/       Gio（本家 main の e415f053）に、X11/Wayland のファイル
                        ドロップと、描画中の再描画要求が失われる不具合の修正を追加
 tools/                 公式の Categories.json から一覧を生成

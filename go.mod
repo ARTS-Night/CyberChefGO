@@ -21,3 +21,5 @@ require (
 )
 
 replace gioui.org => ./third_party/gio
+
+replace github.com/go-text/typesetting => ./third_party/typesetting
