@@ -271,18 +271,18 @@ func symRegisterKDF(reg *engine.Registry) {
 				} else {
 					var prev []byte
 					for len(out) < bits/8 {
-					if ctx.Err() != nil {
-						return nil, ctx.Err()
-					}
+						if ctx.Err() != nil {
+							return nil, ctx.Err()
+						}
 						x := h()
 						x.Write(prev)
 						x.Write(pass)
 						x.Write(salt)
 						prev = x.Sum(nil)
 						for i := 1; i < iter; i++ {
-						if i%1024 == 0 && ctx.Err() != nil {
-							return nil, ctx.Err()
-						}
+							if i%1024 == 0 && ctx.Err() != nil {
+								return nil, ctx.Err()
+							}
 							x = h()
 							x.Write(prev)
 							prev = x.Sum(nil)
