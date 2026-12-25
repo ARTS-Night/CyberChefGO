@@ -73,3 +73,19 @@ func TestOCRDimensions(t *testing.T) {
 		}
 	}
 }
+
+// Headers that another reader could take differently are refused.
+func TestOCRDimensionsRefusesAmbiguousHeaders(t *testing.T) {
+	for _, data := range []string{
+		"P4\n#" + strings.Repeat("x", 4089) + "\n1 1" + "0000000 ",
+		"P4\n1 2", "P4\n1 2x ", "P4\n#never ends",
+		"BM" + strings.Repeat("\x00", 12) + "\x0c\x00\x00\x00\x03\x00\x02\x00\x01\x00\x01\x00",
+	} {
+		if w, h, ok := ocrDimensions([]byte(data)); ok && w*h < ocrMaxPixels {
+			t.Errorf("%.8q accepted as %dx%d", data, w, h)
+		}
+	}
+	if w, h, ok := ocrDimensions([]byte("P4\n#" + strings.Repeat("x", 8000) + "\n5 7\n")); !ok || w != 5 || h != 7 {
+		t.Errorf("long comment: %dx%d %v", w, h, ok)
+	}
+}

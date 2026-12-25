@@ -33,30 +33,49 @@ func ocrImageType(b []byte) bool {
 	return false
 }
 
+// pbmNumber reads one header number, after any spaces and # comments. It must be
+// followed by a space, so a number is never taken in part.
+func pbmNumber(b []byte) (n int, rest []byte, ok bool) {
+	space := func(c byte) bool { return c == ' ' || c >= '\t' && c <= '\r' }
+	for len(b) > 0 && (space(b[0]) || b[0] == '#') {
+		if b[0] == '#' {
+			end := bytes.IndexByte(b, '\n')
+			if end < 0 {
+				return 0, nil, false
+			}
+			b = b[end:]
+		}
+		b = b[1:]
+	}
+	digits := 0
+	for digits < len(b) && b[digits] >= '0' && b[digits] <= '9' {
+		digits++
+	}
+	if digits == 0 || digits > 9 || digits == len(b) || !space(b[digits]) {
+		return 0, nil, false
+	}
+	n, _ = strconv.Atoi(string(b[:digits]))
+	return n, b[digits:], true
+}
+
 // ocrDimensions reads the size an image declares. Tesseract allocates it from
 // the header, so a tiny file could otherwise ask for gigabytes.
 func ocrDimensions(b []byte) (w, h int, ok bool) {
 	switch {
 	case bytes.HasPrefix(b, []byte("BM")):
-		if len(b) < 26 {
+		// Only the 40-byte and later headers: readers disagree about older ones.
+		if len(b) < 26 || binary.LittleEndian.Uint32(b[14:]) < 40 {
 			return 0, 0, false
-		}
-		if binary.LittleEndian.Uint32(b[14:]) == 12 { // the old OS/2 header
-			return int(binary.LittleEndian.Uint16(b[18:])), int(binary.LittleEndian.Uint16(b[20:])), true
 		}
 		w, h = int(int32(binary.LittleEndian.Uint32(b[18:]))), int(int32(binary.LittleEndian.Uint32(b[22:])))
 		return w, max(h, -h), true // a negative height means top-down
 	case bytes.HasPrefix(b, []byte("P1")), bytes.HasPrefix(b, []byte("P4")):
-		var fields []string
-		for _, line := range strings.SplitN(string(b[2:min(len(b), 4096)]), "\n", 64) {
-			line, _, _ = strings.Cut(line, "#")
-			if fields = append(fields, strings.Fields(line)...); len(fields) >= 2 {
-				w, errW := strconv.Atoi(fields[0])
-				h, errH := strconv.Atoi(fields[1])
-				return w, h, errW == nil && errH == nil
-			}
+		rest := b[2:]
+		if w, rest, ok = pbmNumber(rest); !ok {
+			return 0, 0, false
 		}
-		return 0, 0, false
+		h, _, ok = pbmNumber(rest)
+		return w, h, ok
 	default:
 		cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
 		return cfg.Width, cfg.Height, err == nil
