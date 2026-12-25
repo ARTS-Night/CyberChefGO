@@ -24,7 +24,7 @@ jobs:
       - name: Install GUI build libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libegl-mesa0 libgl1-mesa-dri
+          sudo apt-get install -y libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev tesseract-ocr tesseract-ocr-eng libegl-mesa0 libgl1-mesa-dri
 
       - name: Check gofmt, vet and test
         env:

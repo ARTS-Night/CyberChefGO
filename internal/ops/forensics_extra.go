@@ -90,17 +90,33 @@ func registerForensicsExtra(reg *engine.Registry) {
 		delim := engine.ArgString(a, 0, ",")
 		alpha := engine.ArgBool(a, 1, true)
 		bounds := im.Bounds()
-		vals := make([]string, 0, bounds.Dx()*bounds.Dy()*4)
+		channels := 3
+		if alpha {
+			channels = 4
+		}
+		values := bounds.Dx() * bounds.Dy() * channels
+		if len(delim) > maxBuiltOutput/values-3 {
+			return nil, fmt.Errorf("output would exceed %d bytes", maxBuiltOutput)
+		}
+		var out strings.Builder
+		write := func(v uint8) {
+			if out.Len() > 0 {
+				out.WriteString(delim)
+			}
+			out.WriteString(strconv.Itoa(int(v)))
+		}
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
 				c := color.NRGBAModel.Convert(im.At(x, y)).(color.NRGBA)
-				vals = append(vals, strconv.Itoa(int(c.R)), strconv.Itoa(int(c.G)), strconv.Itoa(int(c.B)))
+				write(c.R)
+				write(c.G)
+				write(c.B)
 				if alpha {
-					vals = append(vals, strconv.Itoa(int(c.A)))
+					write(c.A)
 				}
 			}
 		}
-		return []byte(strings.Join(vals, delim)), nil
+		return []byte(out.String()), nil
 	})
 	categories := []string{"Images", "Video", "Audio", "Documents", "Applications", "Archives", "Miscellaneous"}
 	var cats []engine.Ingredient

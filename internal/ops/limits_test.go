@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"hash/crc32"
 	"io"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +40,10 @@ func TestHostileArgumentsAreRefused(t *testing.T) {
 	defer store.RemoveAll()
 	huge := float64(1<<31 - 1)
 	png := string(hugePNG())
+	photo, err := os.ReadFile("testdata/ocr.png")
+	if err != nil {
+		t.Fatal(err)
+	}
 	cases := []struct {
 		id, input string
 		args      []any
@@ -54,6 +59,9 @@ func TestHostileArgumentsAreRefused(t *testing.T) {
 		{"Parse_ASN.1_hex_string", "3000", []any{float64(-1)}},
 		{"Bcrypt", "x", []any{float64(31)}},
 		{"Bcrypt_compare", "x", []any{"$2a$31$" + strings.Repeat(".", 53)}},
+		{"Escape_Unicode_Characters", strings.Repeat("a", 1<<20), []any{nil, true, float64(maxEscapePadding)}},
+		{"Derive_PBKDF2_key", "", []any{nil, float64(8 << 20), nil, nil, map[string]any{"option": "UTF8", "string": strings.Repeat("s", 1<<20)}}},
+		{"Extract_RGBA", string(photo), []any{strings.Repeat(",", 4096)}},
 		{"Extract_LSB", png, nil},
 		{"Extract_RGBA", png, nil},
 		{"View_Bit_Plane", png, nil},

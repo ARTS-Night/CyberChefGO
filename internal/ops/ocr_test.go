@@ -1,0 +1,56 @@
+//go:build !js
+
+package ops
+
+import (
+	"context"
+	"io"
+	"os"
+	"strings"
+	"testing"
+
+	"cyberchefgo/internal/engine"
+)
+
+func ocrBake(input string, args ...any) (string, error) {
+	res, err := engine.Execute(context.Background(), engine.BakeRequest{Source: engine.Source{Kind: "text", Text: input}, InputEncoding: "latin1", Recipe: []engine.Step{{ID: "Optical_Character_Recognition", Args: args}}}, NewRegistry(), nil)
+	if err != nil {
+		return "", err
+	}
+	defer res.Cleanup()
+	out, err := io.ReadAll(res.Stream.Reader)
+	return string(out), err
+}
+
+func TestOCRRejectsNonImages(t *testing.T) {
+	if _, err := ocrBake("not an image"); err == nil || !strings.Contains(err.Error(), "Unsupported file type") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestOCRConfidence(t *testing.T) {
+	tsv := "level\tp\tb\tp\tl\tw\tl\tt\tw\th\tconf\ttext\n1\t1\t0\t0\t0\t0\t0\t0\t9\t9\t-1\t\n5\t1\t1\t1\t1\t1\t0\t0\t9\t9\t90\ta\n5\t1\t1\t1\t1\t2\t0\t0\t9\t9\t80\tb\n"
+	if got := ocrConfidence(tsv); got != 85 {
+		t.Fatalf("confidence = %v", got)
+	}
+}
+
+// Needs a real tesseract; CI installs one.
+func TestOCRReadsEnglish(t *testing.T) {
+	if _, err := ocrExecutable(); err != nil {
+		t.Skip("tesseract is not installed")
+	}
+	image, err := os.ReadFile("testdata/ocr.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Latin-1 maps each byte to one rune, so the file survives the text source.
+	runes := make([]rune, len(image))
+	for i, b := range image {
+		runes[i] = rune(b)
+	}
+	got, err := ocrBake(string(runes))
+	if err != nil || !strings.HasPrefix(got, "Confidence: ") || !strings.Contains(got, "CyberChef") || !strings.Contains(got, "12345") {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}

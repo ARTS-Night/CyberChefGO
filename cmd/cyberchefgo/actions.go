@@ -90,6 +90,12 @@ func (u *ui) pauseReason() string {
 		return fmt.Sprintf("Auto Bake paused: input exceeds %s; press Bake!", formatBytes(engine.MaxAutoBakeInput))
 	}
 	for _, c := range u.cards {
+		// Like upstream: an operation that sends data away only runs on request.
+		if c.enabled.Value && c.op.ManualBake {
+			return fmt.Sprintf("Auto Bake paused: %s uses the network; press Bake!", c.op.Name)
+		}
+	}
+	for _, c := range u.cards {
 		if c.enabled.Value && c.op.Mode == "materialize" && size > materialLimit {
 			return fmt.Sprintf("Auto Bake paused: %s requires full input; press Bake!", c.op.Name)
 		}

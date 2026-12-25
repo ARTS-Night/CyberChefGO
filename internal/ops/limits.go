@@ -17,6 +17,8 @@ const (
 	maxPadTotal      = 64 << 20
 	maxKDFRounds     = 20_000_000 // iterations times output blocks
 	maxBcryptCost    = 16
+	maxBuiltOutput   = 256 << 20 // text assembled in memory
+	maxKDFBytes      = 256 << 20 // passphrase and salt, hashed once per block
 )
 
 // decodeImage reads the dimensions first: a tiny file can declare an image of

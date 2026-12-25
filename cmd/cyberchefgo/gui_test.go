@@ -317,3 +317,19 @@ func TestShots(t *testing.T) {
 	u.show("recipes")
 	h.shot("recipes")
 }
+
+// A recipe from someone else must not send the input away as it is typed.
+func TestNetworkOperationsDoNotAutoBake(t *testing.T) {
+	reg := ops.NewRegistry()
+	temp, err := engine.NewTempStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer temp.RemoveAll()
+	u := newUI(reg, temp, "")
+	u.add("HTTP_request", 0)
+	u.schedule(time.Now())
+	if !u.pending.IsZero() || !strings.Contains(u.status, "uses the network") {
+		t.Fatalf("auto bake was scheduled: %q", u.status)
+	}
+}

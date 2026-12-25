@@ -816,6 +816,9 @@ func registerDataFormatAUnicodeEscape(reg *engine.Registry) {
 			upper := engine.ArgBool(args, 3, true)
 			return dataformatAWhole(ctx, in, func(data []byte) ([]byte, error) {
 				units := dataformatAUTF16Units(string(data))
+				if len(units) > maxBuiltOutput/(len(prefix)+max(padding, 4)) {
+					return nil, fmt.Errorf("escaped output would exceed %d bytes", maxBuiltOutput)
+				}
 				var sb strings.Builder
 				for _, unit := range units {
 					if !encodeAll && unit >= 0x20 && unit <= 0x7e {

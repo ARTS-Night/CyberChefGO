@@ -54,7 +54,7 @@ func NewRegistry() *engine.Registry {
 	registerFinalE(reg)
 	registerFinalF(reg)
 	registerFinalG(reg)
-	registerOCRPlaceholder(reg)
+	registerOCR(reg)
 	registerSnefru(reg)
 
 	engine.RegisterFlow(reg)
