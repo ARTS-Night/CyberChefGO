@@ -12,6 +12,6 @@
     "@tesseract.js-data/eng": "1.0.0",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0",
-    "typescript": "^5.6.0"
+    "typescript": "^7.1.2"
   }
 }
