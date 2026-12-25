@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"errors"
 	"math/big"
 	"math/rand"
 	"strings"
@@ -69,5 +70,20 @@ func TestLargeInputsStayFast(t *testing.T) {
 		} else {
 			t.Logf("%s %v %v", c.op, d.Round(time.Millisecond), err)
 		}
+	}
+}
+
+// Indentation of deeply nested code must be refused, not built.
+func TestBeautifyDeepNesting(t *testing.T) {
+	deep := strings.Repeat(`{"a":[`, 100000)
+	if _, err := codetidyBraces(context.Background(), deep, "    "); !errors.Is(err, engine.ErrLimitExceeded) {
+		t.Errorf("error = %v", err)
+	}
+	xml := strings.Repeat("<a>", 100000) + strings.Repeat("</a>", 100000)
+	if _, err := codetidyXMLPretty(context.Background(), []any{"    "}, []byte(xml)); !errors.Is(err, engine.ErrLimitExceeded) {
+		t.Errorf("XML error = %v", err)
+	}
+	if got, err := codetidyBraces(context.Background(), "a{b:c}", "  "); err != nil || got == "" {
+		t.Errorf("small input: %q, %v", got, err)
 	}
 }
