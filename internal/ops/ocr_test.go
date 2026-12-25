@@ -54,3 +54,22 @@ func TestOCRReadsEnglish(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }
+
+func TestOCRDimensions(t *testing.T) {
+	photo, err := os.ReadFile("testdata/ocr.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		data string
+		w, h int
+	}{
+		{string(photo), 640, 160},
+		{"P1\n# comment\n3 2\n", 3, 2},
+		{"BM" + strings.Repeat("\x00", 12) + "\x28\x00\x00\x00\x03\x00\x00\x00\xfe\xff\xff\xff", 3, 2},
+	} {
+		if w, h, ok := ocrDimensions([]byte(c.data)); !ok || w != c.w || h != c.h {
+			t.Errorf("%.6q: %dx%d %v, want %dx%d", c.data, w, h, ok, c.w, c.h)
+		}
+	}
+}

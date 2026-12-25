@@ -43,6 +43,7 @@ func NewTempStore() (*TempStore, error) {
 		objects: make(map[string]*TempObject),
 		done:    make(chan struct{}),
 	}
+	go removeStale(os.TempDir(), time.Now())
 	go s.expiryLoop()
 	return s, nil
 }
@@ -158,6 +159,7 @@ func (t *TempStore) expiryLoop() {
 		case <-ticker.C:
 			t.mu.Lock()
 			now := time.Now()
+			_ = os.Chtimes(t.dir, now, now) // heartbeat for removeStale
 			var expired []string
 			for id, obj := range t.objects {
 				if !obj.Keep && now.Sub(obj.Created) > 30*time.Minute {

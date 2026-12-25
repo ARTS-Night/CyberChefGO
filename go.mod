@@ -1,11 +1,11 @@
 module cyberchefgo
 
-go 1.26.0
+go 1.26.12
 
 require (
 	gioui.org v0.10.3
 	gioui.org/x v0.10.3
-	golang.org/x/image v0.26.0
+	golang.org/x/image v0.49.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 )
