@@ -112,6 +112,7 @@ func (u *ui) refreshInputHex() {
 	u.hexSource = key
 	if u.file != nil {
 		u.inputHex.SetText(hexDump(u.file.head, u.file.size, hexLimit))
+		u.inputHex.ClearHistory()
 		return
 	}
 	data := []byte(u.input.Text())
@@ -126,6 +127,7 @@ func (u *ui) refreshInputHex() {
 		text = "(empty)"
 	}
 	u.inputHex.SetText(text)
+	u.inputHex.ClearHistory()
 }
 
 func (u *ui) ioLayout(gtx C) D {

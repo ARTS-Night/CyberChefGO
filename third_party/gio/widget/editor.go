@@ -900,6 +900,10 @@ func (e *Editor) SetText(s string) {
 	e.SetCaret(0, 0)
 }
 
+// ClearHistory forgets the undo history. It keeps the old and new text of every
+// change, so a view filled with SetText over and over grows without limit.
+func (e *Editor) ClearHistory() { e.history, e.nextHistoryIdx = nil, 0 }
+
 // CaretPos returns the line & column numbers of the caret.
 func (e *Editor) CaretPos() (line, col int) {
 	e.initBuffer()

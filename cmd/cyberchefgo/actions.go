@@ -17,6 +17,7 @@ import (
 
 	"gioui.org/io/clipboard"
 	"gioui.org/layout"
+	"gioui.org/op/paint"
 	"gioui.org/x/explorer"
 )
 
@@ -151,6 +152,7 @@ func (u *ui) startBake(stopAfter int) {
 	gen, reg, temp := u.gen, u.reg, u.temp
 	u.setStatus("Baking…", false)
 	go func() {
+		defer engine.ReleaseMemory() // after the result is handed over
 		out, err := bake(ctx, reg, temp, req)
 		u.post(func() {
 			switch {
@@ -196,6 +198,8 @@ func (u *ui) showOutput(out output) {
 	shown := out.preview[:min(len(out.preview), textLimit)]
 	u.output.SetText(strings.ToValidUTF8(string(shown), "\uFFFD"))
 	u.outputHex.SetText(hexDump(out.preview, out.size, hexLimit))
+	u.output.ClearHistory()
+	u.outputHex.ClearHistory()
 	u.notice = ""
 	if out.size > int64(len(shown)) {
 		u.notice = fmt.Sprintf("text view shows the first %s — save for full data", formatBytes(int64(len(shown))))
@@ -350,6 +354,7 @@ func (u *ui) removeFile() {
 	if u.file != nil {
 		_ = u.temp.Remove(u.file.id)
 		u.file = nil
+		u.imageOf, u.imageOp = nil, paint.ImageOp{} // the decoded picture can be 64 MB
 	}
 }
 
@@ -357,6 +362,7 @@ func (u *ui) setFile(in *fileInput) {
 	u.removeFile()
 	u.file, u.inputError = in, ""
 	u.input.SetText("")
+	u.input.ClearHistory() // it would hold the text that moved to the file
 	u.input.ReadOnly = true
 }
 
