@@ -63,7 +63,7 @@ func registerCompression(reg *engine.Registry) {
 	})
 	register(reg, engine.Operation{
 		ID: "Gunzip", Name: "Gunzip", Category: "Compression",
-		Description: "Decompresses gzip data with expansion and ratio limits.",
+		Description: "Decompresses gzip data.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{},
 		Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
@@ -142,7 +142,7 @@ func registerCompression(reg *engine.Registry) {
 	})
 	register(reg, engine.Operation{
 		ID: "Zlib_Inflate", Name: "Zlib Inflate", Category: "Compression",
-		Description: "Decompresses zlib data with expansion and ratio limits.",
+		Description: "Decompresses zlib data.",
 		Supported:   true, InputType: "bytes", OutputType: "bytes", Mode: "stream",
 		Ingredients: []engine.Ingredient{
 			{Name: "Start index", Type: "number", Value: float64(0), Min: floatPtr(0)},

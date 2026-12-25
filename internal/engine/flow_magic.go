@@ -23,7 +23,7 @@ import (
 
 // Magic is intentionally a bounded heuristic, not CyberChef's full language
 // model or exhaustive intensive-mode search.
-const magicInputLimit = 256 << 10
+const magicInputLimit = Unlimited
 const magicNodeLimit = 96
 const magicDepthLimit = 5
 

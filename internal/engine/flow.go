@@ -33,7 +33,7 @@ func RegisterFlow(reg *Registry) {
 	}
 }
 
-const flowBufferLimit = 32 << 20
+const flowBufferLimit = Unlimited
 
 func flowRead(ctx context.Context, s *Stream) ([]byte, error) {
 	b, err := io.ReadAll(io.LimitReader(CtxReader{Ctx: ctx, R: s.Reader}, flowBufferLimit+1))

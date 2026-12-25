@@ -82,6 +82,8 @@ go test ./...
 
 ## 既知の制限
 
+- 入力、出力、処理時間に上限はありません。大きいデータは時間がかかっても最後まで処理します（画面には先頭だけを表示し、全体は Save で保存できます）。ただし PC のメモリを超える処理ではアプリが落ちます。長い処理は STOP で止められます。
+
 - 一部の操作は、範囲を明記した部分実装です（XPath、Jsonata、PGP、Magic、Parse User Agent など）。JavaScript Beautify と JavaScript Parser は可能な範囲の部分実装です。OPERATIONS.md を参照してください。
 - 正規表現は XRegExp ではなく Go の RE2 です。先読み・後読み、後方参照、再帰、XRegExp 独自の構文は使えません。
 - `Regular expression` の出力は `offset<TAB>match` の単純な一覧で、本家のHTMLハイライトではありません。
@@ -97,7 +99,7 @@ go test ./...
 
 ```text
 cmd/cyberchefgo/       画面（GUI）
-internal/engine/       操作の登録、ストリーム、レシピ実行、上限、一時ファイル
+internal/engine/       操作の登録、ストリーム、レシピ実行、一時ファイル
 internal/ops/          実装済みの操作と未対応の枠
 internal/catalog/      公式の操作一覧から生成したデータ
 third_party/typesetting/ go-text/typesetting v0.3.5 に、括弧の多いコードの編集が

@@ -64,6 +64,7 @@ type recipePane struct {
 	stepBtn, bakeBtn                    widget.Clickable
 	autoBake                            widget.Bool
 	recipeError                         string
+	baking                              bool    // the BAKE! button stops it
 	cleared                             []*card // what Clear removed, for undo
 	undoBtn                             widget.Clickable
 	listHeight                          int
@@ -329,7 +330,12 @@ func (u *ui) updateRecipe(gtx C) (dirty bool) {
 		dirty = true
 	}
 	if u.bakeBtn.Clicked(gtx) {
-		u.startBake(0)
+		if u.baking {
+			u.invalidate()
+			u.setStatus("Stopped", false)
+		} else {
+			u.startBake(0)
+		}
 		dirty = false
 	}
 	if u.stepBtn.Clicked(gtx) {
@@ -420,7 +426,13 @@ func (u *ui) controls(gtx C) D {
 			return row(gtx,
 				layout.Rigid(u.tipped(&u.stepBtn, "Run up to the selected step", u.button(&u.stepBtn, "Step", u.colors.button))),
 				layout.Rigid(layout.Spacer{Width: 10}.Layout),
-				layout.Flexed(1, u.tipped(&u.bakeBtn, "Ctrl+Enter", func(gtx C) D { return u.button(&u.bakeBtn, "BAKE!", u.colors.bake)(full(gtx)) })),
+				layout.Flexed(1, u.tipped(&u.bakeBtn, "Ctrl+Enter", func(gtx C) D {
+					label := "BAKE!"
+					if u.baking {
+						label = "STOP"
+					}
+					return u.button(&u.bakeBtn, label, u.colors.bake)(full(gtx))
+				})),
 				layout.Rigid(layout.Spacer{Width: 10}.Layout),
 				layout.Rigid(material.CheckBox(u.th, &u.autoBake, "Auto Bake").Layout),
 			)

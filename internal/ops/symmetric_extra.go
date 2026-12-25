@@ -243,55 +243,51 @@ func symRegisterKDF(reg *engine.Registry) {
 	for _, name := range []string{"Derive PBKDF2 key", "Derive EVP key"} {
 		name := name
 		ing := []engine.Ingredient{symToggle("Passphrase", "UTF8", []string{"UTF8", "Latin1", "Hex", "Base64"}), {Name: "Key size", Type: "number", Value: 128}, {Name: "Iterations", Type: "number", Value: 1}, symOption("Hashing function", "SHA1", hashes), symToggle("Salt", "Hex", symEnc)}
-		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Key derivation", Supported: name == "Derive PBKDF2 key", InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: symRunner(func(args []any, _ []byte) ([]byte, error) {
-			pass, e := symBytes(args, 0, "UTF8")
-			if e != nil {
-				return nil, e
-			}
-			bits := engine.ArgInt(args, 1, 128)
-			iter := engine.ArgInt(args, 2, 1)
-			if bits <= 0 || bits%8 != 0 || bits > 8*1048576 || iter <= 0 {
-				return nil, fmt.Errorf("invalid key size or iterations")
-			}
-			h, e := symHash(engine.ArgString(args, 3, "SHA1"))
-			if e != nil {
-				return nil, e
-			}
-			salt, e := symBytes(args, 4, "Hex")
-			if e != nil {
-				return nil, e
-			}
-			// The work is iterations times output blocks, and cannot be cancelled.
-			if blocks := (bits/8 + h().Size() - 1) / h().Size(); iter > maxKDFRounds/blocks {
-				return nil, fmt.Errorf("iterations times output blocks must be at most %d", maxKDFRounds)
-			} else if len(pass)+len(salt) > maxKDFBytes/blocks {
-				return nil, fmt.Errorf("passphrase and salt are too long for this key size")
-			}
-			var out []byte
-			if name == "Derive PBKDF2 key" {
-				out, e = symPBKDF2(h, pass, salt, iter, bits/8)
+		register(reg, engine.Operation{ID: strings.ReplaceAll(name, " ", "_"), Name: name, Category: "Key derivation", Supported: name == "Derive PBKDF2 key", InputType: "bytes", OutputType: "bytes", Mode: "materialize", Ingredients: ing, Runner: func(ctx context.Context, args []any, in *engine.Stream, env *engine.Env) (*engine.Stream, error) {
+			return symRunner(func(args []any, _ []byte) ([]byte, error) {
+				pass, e := symBytes(args, 0, "UTF8")
 				if e != nil {
 					return nil, e
 				}
-			} else {
-				var prev []byte
-				for len(out) < bits/8 {
-					x := h()
-					x.Write(prev)
-					x.Write(pass)
-					x.Write(salt)
-					prev = x.Sum(nil)
-					for i := 1; i < iter; i++ {
-						x = h()
-						x.Write(prev)
-						prev = x.Sum(nil)
-					}
-					out = append(out, prev...)
+				bits := engine.ArgInt(args, 1, 128)
+				iter := engine.ArgInt(args, 2, 1)
+				if bits <= 0 || bits%8 != 0 || bits > 8*1048576 || iter <= 0 {
+					return nil, fmt.Errorf("invalid key size or iterations")
 				}
-				out = out[:bits/8]
-			}
-			return []byte(hex.EncodeToString(out)), nil
-		})})
+				h, e := symHash(engine.ArgString(args, 3, "SHA1"))
+				if e != nil {
+					return nil, e
+				}
+				salt, e := symBytes(args, 4, "Hex")
+				if e != nil {
+					return nil, e
+				}
+				var out []byte
+				if name == "Derive PBKDF2 key" {
+					out, e = symPBKDF2(ctx, h, pass, salt, iter, bits/8)
+					if e != nil {
+						return nil, e
+					}
+				} else {
+					var prev []byte
+					for len(out) < bits/8 {
+						x := h()
+						x.Write(prev)
+						x.Write(pass)
+						x.Write(salt)
+						prev = x.Sum(nil)
+						for i := 1; i < iter; i++ {
+							x = h()
+							x.Write(prev)
+							prev = x.Sum(nil)
+						}
+						out = append(out, prev...)
+					}
+					out = out[:bits/8]
+				}
+				return []byte(hex.EncodeToString(out)), nil
+			})(ctx, args, in, env)
+		}})
 	}
 }
 
@@ -334,7 +330,7 @@ func symRegisterHKDF(reg *engine.Registry) {
 	})})
 }
 
-func symPBKDF2(h func() hash.Hash, pass, salt []byte, iterations, length int) ([]byte, error) {
+func symPBKDF2(ctx context.Context, h func() hash.Hash, pass, salt []byte, iterations, length int) ([]byte, error) {
 	out := make([]byte, 0, length)
 	// One HMAC, so a long passphrase is hashed once and not in every iteration.
 	mac := hmac.New(h, pass)
@@ -345,6 +341,9 @@ func symPBKDF2(h func() hash.Hash, pass, salt []byte, iterations, length int) ([
 		u := mac.Sum(nil)
 		t := append([]byte(nil), u...)
 		for i := 1; i < iterations; i++ {
+			if i%1024 == 0 && ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
 			mac.Reset()
 			mac.Write(u)
 			u = mac.Sum(nil)

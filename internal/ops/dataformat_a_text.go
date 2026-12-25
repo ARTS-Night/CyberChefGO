@@ -810,18 +810,12 @@ func registerDataFormatAUnicodeEscape(reg *engine.Registry) {
 			}
 			encodeAll := engine.ArgBool(args, 1, false)
 			padding := engine.ArgInt(args, 2, 4)
-			if padding > maxEscapePadding {
-				return nil, fmt.Errorf("Padding must be at most %d", maxEscapePadding)
-			}
 			if padding < 0 {
 				padding = 0
 			}
 			upper := engine.ArgBool(args, 3, true)
 			return dataformatAWhole(ctx, in, func(data []byte) ([]byte, error) {
 				units := dataformatAUTF16Units(string(data))
-				if len(units) > maxBuiltOutput/(len(prefix)+max(padding, 4)) {
-					return nil, fmt.Errorf("escaped output would exceed %d bytes", maxBuiltOutput)
-				}
 				var sb strings.Builder
 				for _, unit := range units {
 					if !encodeAll && unit >= 0x20 && unit <= 0x7e {

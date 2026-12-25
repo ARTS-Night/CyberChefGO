@@ -2,6 +2,7 @@ package ops
 
 import (
 	"bytes"
+	"context"
 	"encoding/hex"
 	"testing"
 )
@@ -31,7 +32,7 @@ func TestHashesBArgon2WithoutSecret(t *testing.T) {
 func TestHashesBBcryptVector(t *testing.T) {
 	for _, prefix := range []string{"2a", "2b"} {
 		s := "$" + prefix + "$05$abcdefghijklmnopqrstuu0oImNDIy4flhldV9YqunRgBAePKmw7m"
-		if !hashesBBcryptCompare(s, nil) || hashesBBcryptCompare(s, []byte("wrong")) {
+		if !hashesBBcryptCompare(context.Background(), s, nil) || hashesBBcryptCompare(context.Background(), s, []byte("wrong")) {
 			t.Error(s)
 		}
 		if c, e := hashesBBcryptCost(s); e != nil || c != 5 {

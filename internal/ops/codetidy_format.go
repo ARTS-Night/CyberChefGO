@@ -36,10 +36,6 @@ func registerCodeTidyFormat(r *engine.Registry) {
 	})
 }
 
-// codetidyMaxOutput bounds indented output: it grows with the square of the
-// nesting depth.
-const codetidyMaxOutput = 64 << 20
-
 func codetidyBraces(ctx context.Context, s, indent string) (string, error) {
 	var out strings.Builder
 	depth := 0
@@ -50,8 +46,7 @@ func codetidyBraces(ctx context.Context, s, indent string) (string, error) {
 	space := false
 	write := func(c byte) {
 		if line {
-			// Stops one past the limit, which the loop below then reports.
-			for i := 0; i < depth && out.Len() <= codetidyMaxOutput; i++ {
+			for range depth {
 				out.WriteString(indent)
 			}
 			line = false
@@ -70,9 +65,6 @@ func codetidyBraces(ctx context.Context, s, indent string) (string, error) {
 		}
 	}
 	for i := 0; i < len(s); i++ {
-		if out.Len() > codetidyMaxOutput {
-			return "", fmt.Errorf("%w: output exceeds %d bytes", engine.ErrLimitExceeded, codetidyMaxOutput)
-		}
 		if i%4096 == 0 && ctx.Err() != nil {
 			return "", ctx.Err()
 		}
@@ -222,16 +214,10 @@ func codetidyXMLPretty(ctx context.Context, a []any, b []byte) ([]byte, error) {
 		if i > 0 && t.kind != 3 && !t.mixed && (t.parent < 0 || !tokens[t.parent].mixed) {
 			out.WriteByte('\n')
 			for range t.depth {
-				if out.Len() > codetidyMaxOutput {
-					break
-				}
 				out.WriteString(indent)
 			}
 		}
 		out.WriteString(t.raw)
-		if out.Len() > codetidyMaxOutput {
-			return nil, fmt.Errorf("%w: output exceeds %d bytes", engine.ErrLimitExceeded, codetidyMaxOutput)
-		}
 		if i%4096 == 0 && ctx.Err() != nil {
 			return nil, ctx.Err()
 		}

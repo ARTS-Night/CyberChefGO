@@ -333,3 +333,19 @@ func TestNetworkOperationsDoNotAutoBake(t *testing.T) {
 		t.Fatalf("auto bake was scheduled: %q", u.status)
 	}
 }
+
+// There is no time limit, so the button that started a long bake has to stop it.
+func TestStopButton(t *testing.T) {
+	h := newHarness(t)
+	u := h.u
+	u.add("Sleep", 0)
+	u.cards[0].args[0].text.SetText("60000")
+	h.frames(3) // let the edit events arrive before baking
+	u.startBake(0)
+	h.frames(1)
+	u.bakeBtn.Click()
+	h.frames(3)
+	if u.baking || u.status != "Stopped" {
+		t.Fatalf("baking=%v status %q", u.baking, u.status)
+	}
+}

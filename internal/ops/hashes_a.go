@@ -149,9 +149,6 @@ func registerHashesA(reg *engine.Registry) {
 			if bits < 0 {
 				return nil, fmt.Errorf("SHAKE size must not be negative")
 			}
-			if bits > maxShakeBits {
-				return nil, fmt.Errorf("SHAKE size must be at most %d bits", maxShakeBits)
-			}
 			return hashesAHashRunner(ctx, in, func() hash.Hash { return newHashesAShake(capacity, bits) }, "Hex")
 		},
 	})

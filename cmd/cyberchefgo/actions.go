@@ -26,7 +26,6 @@ const (
 	hexLimit      = 16 << 10  // what a hex view shows
 	heldAsFile    = 256 << 10 // typed or pasted text larger than this leaves the editor
 	htmlLimit     = 8 << 20
-	clipLimit     = 16 << 20
 	materialLimit = 256 << 10
 )
 
@@ -57,8 +56,6 @@ func (u *ui) post(f func()) {
 
 func bake(ctx context.Context, reg *engine.Registry, temp *engine.TempStore, req engine.BakeRequest) (out output, err error) {
 	started := time.Now()
-	ctx, cancel := context.WithTimeout(ctx, engine.MaxBakeDuration)
-	defer cancel()
 	result, err := engine.Execute(ctx, req, reg, temp)
 	defer result.Cleanup()
 	if err != nil {
@@ -106,6 +103,7 @@ func (u *ui) pauseReason() string {
 
 func (u *ui) invalidate() {
 	u.gen++
+	u.baking = false
 	if u.cancel != nil {
 		u.cancel()
 	}
@@ -151,10 +149,14 @@ func (u *ui) startBake(stopAfter int) {
 	u.cancel = cancel
 	gen, reg, temp := u.gen, u.reg, u.temp
 	u.setStatus("Baking…", false)
+	u.baking = true
 	go func() {
 		defer engine.ReleaseMemory() // after the result is handed over
 		out, err := bake(ctx, reg, temp, req)
 		u.post(func() {
+			if gen == u.gen {
+				u.baking = false
+			}
 			switch {
 			case gen != u.gen:
 				_ = temp.Remove(out.id)
@@ -241,7 +243,7 @@ func (u *ui) readOutput(limit int64) ([]byte, error) {
 }
 
 func (u *ui) copyOutput(gtx layout.Context) {
-	data, err := u.readOutput(clipLimit)
+	data, err := u.readOutput(engine.Unlimited)
 	if err != nil {
 		u.setStatus("Copy failed: "+err.Error(), true)
 		return
@@ -295,18 +297,15 @@ func (u *ui) outputToInput(now time.Time) {
 	u.schedule(now)
 }
 
-// store copies r into the temp store, refusing anything over the upload limit.
+// store copies r into the temp store.
 func store(temp *engine.TempStore, name string, r io.Reader) (*fileInput, error) {
 	f, obj, err := temp.Create("upload", name)
 	if err != nil {
 		return nil, err
 	}
-	n, err := io.Copy(f, io.LimitReader(r, engine.MaxUpload+1))
+	n, err := io.Copy(f, r)
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
-	}
-	if err == nil && n > engine.MaxUpload {
-		err = fmt.Errorf("file exceeds the %s limit", formatBytes(engine.MaxUpload))
 	}
 	if err != nil {
 		_ = temp.Remove(obj.ID)

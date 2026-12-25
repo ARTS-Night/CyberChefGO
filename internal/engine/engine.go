@@ -14,18 +14,21 @@ import (
 const (
 	// BufSize is the fixed-size buffer used by stream operations and spooling.
 	BufSize = 32 * 1024
-	// Limits are hard caps. They are limits, not performance promises.
-	MaxTextInput     = 8 << 20
+	// Unlimited is what the size and time limits are set to: input and output
+	// are bounded by the machine's memory and disk, and the user can stop a bake.
+	Unlimited = 1 << 62
+
+	MaxTextInput     = Unlimited
 	MaxAutoBakeInput = 4 << 20
-	MaxUpload        = 256 << 20
-	MaxOutput        = 512 << 20
-	MaxJSONBody      = 8 << 20
+	MaxUpload        = Unlimited
+	MaxOutput        = Unlimited
+	MaxJSONBody      = Unlimited
 	MaxPreview       = 1 << 20
 	DefaultPreview   = 256 << 10
 	MaxRecipeSteps   = 256
 	MaxArgs          = 64
-	MaxBakeDuration  = 60 * time.Second
-	MaxExpandRatio   = 100
+	MaxBakeDuration  = time.Duration(Unlimited)
+	MaxExpandRatio   = 0 // no limit on how far compressed data may expand
 )
 
 var (

@@ -172,7 +172,7 @@ func networkingMAC(_ context.Context, a []any, b []byte) ([]byte, error) {
 	return []byte(strings.Join(out, "\n")), nil
 }
 
-const networkingResponseLimit = 8 << 20
+const networkingResponseLimit = engine.Unlimited
 
 func networkingFetch(ctx context.Context, method, addr string, body []byte, headers http.Header) ([]byte, *http.Response, error) {
 	u, e := url.Parse(addr)

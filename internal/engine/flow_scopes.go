@@ -12,7 +12,7 @@ import (
 )
 
 // The budget bounds both nested scopes and the number of branch executions.
-const flowMaxBranches = 10000
+const flowMaxBranches = Unlimited // one per Fork piece
 const flowMaxNesting = 64
 
 type flowBudget struct {
@@ -83,9 +83,6 @@ func flowScope(ctx context.Context, kind string, args []any, data []byte, recipe
 	budget.depth++
 	budget.buffered += int64(len(data))
 	defer func() { budget.depth--; budget.buffered -= int64(len(data)) }()
-	if budget.buffered > 64<<20 {
-		return nil, fmt.Errorf("%w: nested flow inputs exceed %d bytes", ErrLimitExceeded, 64<<20)
-	}
 	if budget.depth > flowMaxNesting {
 		return nil, fmt.Errorf("%w: flow nesting exceeds %d", ErrLimitExceeded, flowMaxNesting)
 	}

@@ -249,12 +249,14 @@ func registerArithSets(reg *engine.Registry) {
 					if len(arr) == 0 {
 						return []byte(""), nil
 					}
-					// Each element is in half of the subsets.
-					if len(arr) > 18 || len(data)<<(len(arr)-1) > maxBuiltOutput {
+					if len(arr) > 62 { // the subset count no longer fits an int
 						return nil, engine.ErrLimitExceeded
 					}
-					out := make([]string, 0, 1<<uint(len(arr)))
+					var out []string // grows: preallocating 2^40 would crash at once
 					for m := 0; m < 1<<uint(len(arr)); m++ {
+						if m%4096 == 0 && ctx.Err() != nil {
+							return nil, ctx.Err()
+						}
 						parts := []string{}
 						for i, s := range arr {
 							if m&(1<<uint(len(arr)-1-i)) != 0 {
@@ -328,22 +330,12 @@ func registerArithSets(reg *engine.Registry) {
 // cartesianProduct writes every tuple as "(a,b,c)", joined by sep, the last
 // list changing fastest.
 func cartesianProduct(ctx context.Context, lists [][]string, sep string) ([]byte, error) {
-	const maxTuples = 1_000_000
 	count := 1
 	for _, l := range lists {
-		if count *= len(l); count > maxTuples {
-			return nil, engine.ErrLimitExceeded
+		if count > math.MaxInt/len(l) {
+			return nil, engine.ErrLimitExceeded // more tuples than an int holds
 		}
-	}
-	size := count * (len(lists) + 1 + len(sep))
-	for _, l := range lists {
-		n := 0
-		for _, x := range l {
-			n += len(x)
-		}
-		if size += n * (count / len(l)); size > maxBuiltOutput {
-			return nil, engine.ErrLimitExceeded
-		}
+		count *= len(l)
 	}
 	// Lists of one item never change; skipping them keeps each tuple cheap.
 	var varying []int
@@ -362,7 +354,6 @@ func cartesianProduct(ctx context.Context, lists [][]string, sep string) ([]byte
 		}
 		return []byte("(" + strings.TrimSuffix(fixed.String(), ",") + ")"), nil
 	}
-	b.Grow(size)
 	for t := range count {
 		if t%1000 == 0 {
 			if err := ctx.Err(); err != nil {

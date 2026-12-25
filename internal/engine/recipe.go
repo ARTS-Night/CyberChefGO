@@ -120,9 +120,6 @@ func executeFlow(ctx context.Context, req BakeRequest, reg *Registry, store *Tem
 	} else {
 		switch req.Source.Kind {
 		case "text":
-			if len(req.Source.Text) > MaxTextInput {
-				return nil, fmt.Errorf("%w: text input exceeds %d bytes", ErrInvalidArgument, MaxTextInput)
-			}
 			input, err = EncodeText(req.Source.Text, req.InputEncoding)
 			if err != nil {
 				return nil, err
@@ -145,10 +142,6 @@ func executeFlow(ctx context.Context, req BakeRequest, reg *Registry, store *Tem
 	if current == nil {
 		current = FromBytes(input)
 	}
-	if current.SizeHint > MaxOutput {
-		return nil, fmt.Errorf("%w: input exceeds %d bytes", ErrLimitExceeded, MaxOutput)
-	}
-
 	env := &Env{Temp: store, InputSize: current.SizeHint, MaxExpand: MaxExpandRatio, MaxOutput: MaxOutput}
 	result := &Result{InputSize: current.SizeHint, Warnings: []string{}}
 	streams := []*Stream{current}

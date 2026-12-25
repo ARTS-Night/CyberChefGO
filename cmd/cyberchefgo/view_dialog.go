@@ -231,7 +231,6 @@ func (u *ui) dialogBody(gtx C) D {
 		text("License: Apache-2.0. Third party notices: github.com/ARTS-Night/CyberChefGO")
 		text("Version: " + version)
 		text(fmt.Sprintf("Supported operations: %d of %d", u.supported, len(u.ops)))
-		text("File limit: " + formatBytes(engine.MaxUpload))
 		text("Auto Bake input limit: " + formatBytes(engine.MaxAutoBakeInput))
 		text("Shortcuts: " + shortcutHelp)
 	case "recipes":
