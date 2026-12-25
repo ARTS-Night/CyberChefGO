@@ -15,6 +15,9 @@ export class ApiError extends Error {
 /** Matches engine.MaxBakeDuration; the worker is restarted past it. */
 const BAKE_TIMEOUT_MS = 60_000;
 
+/** An engine grown past this is replaced when idle: that is the only way to free its memory. */
+const ENGINE_MEMORY_LIMIT = 256 * 1024 * 1024;
+
 interface Message {
   id: number;
   type: "meta" | "bake";
@@ -27,6 +30,7 @@ interface Reply {
   output?: Uint8Array<ArrayBuffer>;
   error?: string;
   fatal?: string;
+  memory?: number;
 }
 interface Pending {
   message: Message;
@@ -52,6 +56,10 @@ function start(): Worker {
     pending.delete(call.message.id);
     if (data.error) call.reject(new ApiError(data.error));
     else call.resolve(data);
+    if (pending.size === 0 && (data.memory ?? 0) > ENGINE_MEMORY_LIMIT) {
+      w.terminate();
+      worker = null; // the next call starts a fresh one
+    }
   };
   w.onerror = (event) => restart([...pending.keys()], new ApiError(event.message || "the engine worker failed"));
   return w;
