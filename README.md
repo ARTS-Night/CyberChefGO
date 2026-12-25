@@ -5,7 +5,7 @@
 
 | 版 | 使い方 | ソース |
 |---|---|---|
-| Webページ版 | [ブラウザで開く](https://arts-night.github.io/CyberChefGO/)（サーバー不要、入力は外へ送信されません） | [`pages`](https://github.com/ARTS-Night/CyberChefGO/tree/pages) ブランチ |
+| Webページ版 | [ブラウザで開く](https://arts-night.github.io/CyberChefGO/)（サーバー不要、処理はブラウザ内で完結。通信する操作を BAKE! したときだけ外へ送ります） | [`pages`](https://github.com/ARTS-Night/CyberChefGO/tree/pages) ブランチ |
 | デスクトップ版（Windows / Linux） | [リリースからダウンロード](https://github.com/ARTS-Night/CyberChefGO/releases) | [`main`](https://github.com/ARTS-Night/CyberChefGO/tree/main) ブランチ |
 | ローカルサーバー版 | ソースからビルド | [`server`](https://github.com/ARTS-Night/CyberChefGO/tree/server) ブランチ |
 
